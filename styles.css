@@ -1031,6 +1031,30 @@ body {
   max-width: calc(100vw * 453 / 1440);
 }
 
+/* פתיחה עם טקסט משמאל ודימוי מימין (עמודי הפוסטרים), באותה חלוקה כמו בעמודי הסושיאל.
+   הדימוי בצורה המלאה שלו (בלי חיתוך), ברוחב של הגרף בעמודי הסושיאל */
+.project-intro--text-left {
+  grid-template-columns: 1fr 1fr;
+  column-gap: 0;
+  align-items: start;
+}
+
+.project-intro--text-left .project-intro__description {
+  max-width: calc(100vw * 453 / 1440);
+}
+
+.project-intro--text-left .project-intro__image {
+  width: calc(100vw * 392 / 1440);
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+
+/* רוחב תיבת הטקסט (קובעים בעמוד הניהול): --text-width בפיקסלים של עמוד ברוחב 1440 */
+.project-intro .project-intro__description[style*="--text-width"] {
+  max-width: calc(var(--text-width) * 100vw / 1440);
+}
+
 .project-stats {
   min-width: 0; /* כדי שהגרף לא ימתח את העמוד לרוחב */
 }
@@ -1239,6 +1263,16 @@ body {
     line-height: 2;
   }
 
+  .project-intro--text-left {
+    grid-template-columns: 1fr;
+  }
+
+  .project-intro--text-left .project-intro__image {
+    width: 100%;
+  }
+
+  .project-intro .project-intro__description[style*="--text-width"],
+  .project-intro--text-left .project-intro__description,
   .project-intro--stats .project-intro__description {
     max-width: none;
   }
@@ -2339,4 +2373,52 @@ body {
   color: var(--color-ink);
   font: inherit;
   direction: ltr;
+}
+
+/* מצב עריכה: הידית לשינוי הרוחב של תיבת הטקסט (גוררים אותה ימינה / שמאלה) */
+.edit-width-handle {
+  position: absolute;
+  top: 0;
+  right: -14px;
+  bottom: 0;
+  width: 8px;
+  border-right: 2px dashed var(--color-marker);
+  cursor: ew-resize;
+}
+
+.edit-width-handle::after {
+  content: attr(data-width);
+  position: absolute;
+  top: -22px;
+  right: -40px;
+  padding: 1px 6px;
+  background-color: var(--color-marker);
+  color: var(--color-ink);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* מצב עריכה: קווי היישור שמופיעים כשגוררים כפתור */
+.edit-guide {
+  position: fixed;
+  z-index: 95;
+  background-color: var(--color-marker);
+  pointer-events: none;
+}
+
+.edit-guide--x {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.edit-guide--y {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+/* בעמודים שהדימוי בהם מימין (פוסטרים): הכפתור להחלפת התמונה הגדולה יושב על הדימוי */
+.project-intro--text-left .edit-intro-button {
+  left: calc(50% + 8px);
 }

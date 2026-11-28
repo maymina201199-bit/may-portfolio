@@ -286,17 +286,47 @@
         description.appendChild(credit);
       }
       const readCredit = () => credit ? credit.innerText.split("\n").map(oneLine).filter(Boolean).join("\n") : null;
+      // רוחב תיבת הטקסט: גוררים את הקו המקווקו הצהוב שמימין לטקסט
+      let textWidth = parseFloat(sourceDescription.style ? sourceDescription.style.getPropertyValue("--text-width") : "") || 0;
+      const originalWidth = textWidth;
+      if (textWidth) description.style.setProperty("--text-width", textWidth);
+      if (window.innerWidth > 700) {
+        const handle = document.createElement("span");
+        handle.className = "edit-width-handle";
+        handle.title = "גררי כדי לשנות את הרוחב של הטקסט";
+        const showWidth = () => { handle.dataset.width = Math.round(description.getBoundingClientRect().width * 1440 / window.innerWidth) + "px"; };
+        description.appendChild(handle);
+        showWidth();
+        handle.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          const left = description.getBoundingClientRect().left;
+          function onMove(ev) {
+            textWidth = Math.round(Math.max(150, Math.min(1400, (ev.clientX - left) * 1440 / window.innerWidth)));
+            description.style.setProperty("--text-width", textWidth);
+            showWidth();
+          }
+          function onUp() {
+            document.removeEventListener("pointermove", onMove);
+            document.removeEventListener("pointerup", onUp);
+            changed();
+          }
+          document.addEventListener("pointermove", onMove);
+          document.addEventListener("pointerup", onUp);
+        });
+      }
       fields.push({
         key: "description",
-        original: originalText + "|" + originalCredit,
-        read: () => oneLine(text.innerText) + "|" + readCredit(),
-        pattern: /<p class="project-intro__description">[\s\S]*?<\/p>/,
+        original: originalText + "|" + originalCredit + "|" + originalWidth,
+        read: () => oneLine(text.innerText) + "|" + readCredit() + "|" + textWidth,
+        pattern: /<p class="project-intro__description"[^>]*>[\s\S]*?<\/p>/,
         // טקסט חדש: נכנס בסוף הפתיחה (אחרי התמונה הגדולה)
         insert: (html) => html.replace(/(<section class="project-intro[^"]*"[^>]*>[\s\S]*?)(\n\s*<\/section>)/, (all, start, end) => `${start}\n      ${fieldHtml()}${end}`),
         html: fieldHtml = function () {
           const c = readCredit();
           const creditHtml = c ? `\n        <span class="project-intro__credit">${c.split("\n").map(escapeText).join("<br>")}</span>` : "";
-          return `<p class="project-intro__description">\n        ${escapeText(oneLine(text.innerText))}${creditHtml}\n      </p>`;
+          const widthStyle = textWidth ? ` style="--text-width: ${textWidth}"` : "";
+          return `<p class="project-intro__description"${widthStyle}>\n        ${escapeText(oneLine(text.innerText))}${creditHtml}\n      </p>`;
         },
       });
     }
@@ -309,7 +339,7 @@
           const value = field.read();
           if (value === field.original) return;
           if (field.pattern.test(html)) html = html.replace(field.pattern, () => field.html(value));
-          else if (field.insert && value.replace(/\|null$/, "")) html = field.insert(html, value);
+          else if (field.insert && value.replace(/\|null(\|0)?$/, "").replace(/\|0$/, "")) html = field.insert(html, value);
         });
         // השם בלשונית של הדפדפן
         const title = titleField && titleField.read();
@@ -331,12 +361,39 @@
       link.addEventListener("pointerdown", function (e) {
         e.preventDefault();
         const box = toPage();
-        const start = { x: e.clientX, y: e.clientY, left: link.offsetLeft, top: link.offsetTop };
+        const start = { x: e.clientX, y: e.clientY, left: link.offsetLeft, top: link.offsetTop, rect: link.getBoundingClientRect() };
         let moved = false;
+        // קווי יישור: הקצוות והאמצע של הטקסטים, התמונות, הגרף, פרטי הקשר והכפתורים האחרים
+        const SNAP = 6;
+        const targets = [...document.querySelectorAll(".project-meta, .project-contact, .home-menu, .project-intro__description, .project-intro__image, .project-intro__frame, .project-stats__chart, .project-images > .tile, .page-button")]
+          .filter(el => el !== link && el.offsetParent !== null).map(el => el.getBoundingClientRect()).filter(r => r.width && r.height);
+        const xs = [box.left, box.right, ...targets.flatMap(r => [r.left, r.right, r.left + r.width / 2])];
+        const ys = targets.flatMap(r => [r.top, r.bottom, r.top + r.height / 2]);
+        const guideX = document.createElement("div"), guideY = document.createElement("div");
+        guideX.className = "edit-guide edit-guide--x"; guideY.className = "edit-guide edit-guide--y";
+        guideX.hidden = guideY.hidden = true;
+        document.body.append(guideX, guideY);
+        // הקו הכי קרוב לאחת מהנקודות של הכפתור (קצה, אמצע, קצה) — אם הוא קרוב מספיק
+        function snap(points, lines) {
+          let best = null;
+          points.forEach(function (point) {
+            lines.forEach(function (line) {
+              const d = line - point;
+              if (Math.abs(d) <= SNAP && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, line };
+            });
+          });
+          return best;
+        }
         function onMove(ev) {
-          const dx = ev.clientX - start.x, dy = ev.clientY - start.y;
+          let dx = ev.clientX - start.x, dy = ev.clientY - start.y;
           if (!moved && Math.hypot(dx, dy) < 4) return;
           moved = true;
+          const r = start.rect;
+          const sx = snap([r.left + dx, r.left + r.width / 2 + dx, r.right + dx], xs);
+          const sy = snap([r.top + dy, r.top + r.height / 2 + dy, r.bottom + dy], ys);
+          if (sx) { dx += sx.d; guideX.style.left = sx.line + "px"; }
+          if (sy) { dy += sy.d; guideY.style.top = sy.line + "px"; }
+          guideX.hidden = !sx; guideY.hidden = !sy;
           const x = (start.left + dx) / box.width * 100;            // באחוזים מרוחב העמוד
           const y = (start.top + dy) * 1440 / window.innerWidth;     // בפיקסלים של עמוד ברוחב 1440
           link.style.setProperty("--x", Math.round(Math.max(0, Math.min(98, x)) * 100) / 100);
@@ -345,6 +402,7 @@
         function onUp() {
           document.removeEventListener("pointermove", onMove);
           document.removeEventListener("pointerup", onUp);
+          guideX.remove(); guideY.remove();
           if (moved) { edited = true; changed(); }
           select(link);
         }
