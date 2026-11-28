@@ -152,6 +152,18 @@
       const html = base64ToText(page.content);
       const updated = chart.apply(introImage.apply(texts.apply(layoutChanged ? editor.writePage(html) : html)));
       await github(pageFile, { method: "PUT", body: JSON.stringify({ message: `${pageFile}: updated from the admin page`, content: textToBase64(updated), branch: BRANCH, sha: page.sha }) });
+      // שם חדש לפרויקט: מתעדכן גם מתחת לתמונה שלו בעמוד הבית
+      const newTitle = texts.newTitle();
+      if (newTitle) {
+        say("מעדכן את השם בעמוד הבית…");
+        const home = await currentFile("index.html");
+        const homeHtml = base64ToText(home.content);
+        const itemPattern = new RegExp(`(<a class="home-gallery__item" href="${pageName}\\.html[\\s\\S]*?<p class="home-gallery__name">)[\\s\\S]*?(</p>)`);
+        if (itemPattern.test(homeHtml)) {
+          const updatedHome = homeHtml.replace(itemPattern, (all, start, end) => start + escapeText(newTitle) + end);
+          await github("index.html", { method: "PUT", body: JSON.stringify({ message: `Home: ${pageName} renamed (from the admin page)`, content: textToBase64(updatedHome), branch: BRANCH, sha: home.sha }) });
+        }
+      }
       dirty = false;
       layoutChanged = false;
       say("נשמר ✓ האתר יתעדכן תוך דקה-שתיים");
@@ -206,6 +218,7 @@
   const oneLine = t => t.replace(/\s+/g, " ").trim();
   function textEditor(doc) {
     const fields = [];
+    let fieldHtml;
     function editable(el, value, multiline) {
       el.textContent = value;
       el.contentEditable = "plaintext-only";
@@ -216,22 +229,44 @@
       el.addEventListener("keydown", e => { if (e.key === "Enter" && !multiline) { e.preventDefault(); el.blur(); } });
       return el;
     }
-    // שם הפרויקט והתחום: שורה אחת
+    const isSocial = !!document.getElementById("growth-chart"); // בעמודי סושיאל אין שורת תחום (שם יושבת הכותרת של הגרף)
+    // שם הפרויקט והתחום: שורה אחת. שורת תחום שאין בעמוד: מופיע מקום ריק לכתוב בו, ונוספת רק אם כותבים
     [["project-meta--title", "title"], ["project-meta--field", "field"]].forEach(function ([cls, key]) {
-      const el = document.querySelector("." + cls);
+      let el = document.querySelector("." + cls);
       const source = doc.querySelector("." + cls);
-      if (!el || !source) return;
-      const original = oneLine(source.textContent);
+      const missing = !source;
+      if (missing) {
+        const title = document.querySelector(".project-meta--title");
+        if (key !== "field" || isSocial || !title) return;
+        el = document.createElement("p");
+        el.className = "project-meta " + cls;
+        title.after(el);
+      }
+      if (!el) return;
+      const original = missing ? "" : oneLine(source.textContent);
       editable(el, original, false);
+      const pattern = new RegExp(`<p class="project-meta ${cls}">[\\s\\S]*?</p>`);
       fields.push({
-        key, original, read: () => oneLine(el.innerText),
-        pattern: new RegExp(`<p class="project-meta ${cls}">[\\s\\S]*?</p>`),
+        key, original, read: () => oneLine(el.innerText), pattern,
         html: value => `<p class="project-meta ${cls}">${escapeText(value)}</p>`,
+        // שורה חדשה: נכנסת מתחת לשם הפרויקט
+        insert: (html, value) => html.replace(/(<p class="project-meta project-meta--title">[\s\S]*?<\/p>)/, (all) => `${all}\n    <p class="project-meta ${cls}">${escapeText(value)}</p>`),
       });
     });
-    // התיאור (טקסט רציף; האתר מסדר את השורות לבד) והקרדיט שבתוכו (שורות)
-    const description = document.querySelector(".project-intro__description");
-    const sourceDescription = doc.querySelector(".project-intro__description");
+    // התיאור (טקסט רציף; האתר מסדר את השורות לבד) והקרדיט שבתוכו (שורות).
+    // אם אין בעמוד טקסט כזה: מופיע מקום ריק לכתוב בו, והטקסט נוסף רק אם כותבים
+    let description = document.querySelector(".project-intro__description");
+    let sourceDescription = doc.querySelector(".project-intro__description");
+    const intro = document.querySelector(".project-intro");
+    const descriptionMissing = !sourceDescription;
+    if (descriptionMissing && intro) {
+      sourceDescription = document.createElement("p");
+      if (!description) {
+        description = document.createElement("p");
+        description.className = "project-intro__description";
+        intro.appendChild(description);
+      }
+    }
     if (description && sourceDescription) {
       const sourceCredit = sourceDescription.querySelector(".project-intro__credit");
       const clone = sourceDescription.cloneNode(true);
@@ -256,20 +291,29 @@
         original: originalText + "|" + originalCredit,
         read: () => oneLine(text.innerText) + "|" + readCredit(),
         pattern: /<p class="project-intro__description">[\s\S]*?<\/p>/,
-        html: function () {
+        // טקסט חדש: נכנס בסוף הפתיחה (אחרי התמונה הגדולה)
+        insert: (html) => html.replace(/(<section class="project-intro[^"]*"[^>]*>[\s\S]*?)(\n\s*<\/section>)/, (all, start, end) => `${start}\n      ${fieldHtml()}${end}`),
+        html: fieldHtml = function () {
           const c = readCredit();
           const creditHtml = c ? `\n        <span class="project-intro__credit">${c.split("\n").map(escapeText).join("<br>")}</span>` : "";
           return `<p class="project-intro__description">\n        ${escapeText(oneLine(text.innerText))}${creditHtml}\n      </p>`;
         },
       });
     }
+    const titleField = fields.find(f => f.key === "title");
     return {
+      // שם הפרויקט החדש (אם שונה), כדי לעדכן גם את עמוד הבית
+      newTitle: () => titleField && titleField.read() !== titleField.original ? titleField.read() : null,
       apply(html) {
         fields.forEach(function (field) {
           const value = field.read();
-          if (value === field.original || !field.pattern.test(html)) return;
-          html = html.replace(field.pattern, () => field.html(value));
+          if (value === field.original) return;
+          if (field.pattern.test(html)) html = html.replace(field.pattern, () => field.html(value));
+          else if (field.insert && value.replace(/\|null$/, "")) html = field.insert(html, value);
         });
+        // השם בלשונית של הדפדפן
+        const title = titleField && titleField.read();
+        if (title && title !== titleField.original) html = html.replace(/<title>[^<]*<\/title>/, `<title>May Mina | ${escapeText(title)}</title>`);
         return html;
       },
     };

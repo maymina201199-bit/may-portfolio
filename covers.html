@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>May Mina | ניהול</title>
-  <link rel="stylesheet" href="styles.css?v=20261129p">
+  <link rel="stylesheet" href="styles.css?v=20261129q">
 </head>
 <body class="home-page covers-page">
   <!--
@@ -15,7 +15,7 @@
   -->
   <main class="covers admin">
     <h1 class="covers__title">ניהול האתר</h1>
-    <p class="covers__intro"><a class="admin__back" href="index.html?v=20261129p">← חזרה לאתר</a></p>
+    <p class="covers__intro"><a class="admin__back" href="index.html?v=20261129q">← חזרה לאתר</a></p>
 
     <!-- המפתח של GitHub -->
     <section class="covers__key">
@@ -139,6 +139,7 @@
     const textToBase64 = text => bytesToBase64(new TextEncoder().encode(text));
     const base64ToText = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, "")), c => c.charCodeAt(0)));
     const escapeAttr = v => String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    const escapeText = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const stamp = () => Date.now().toString(36);
     const canvasToJpeg = (canvas, quality) => new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", quality || 0.9));
 
@@ -287,7 +288,20 @@
             if (r && Math.abs(r - item.ratio) > 0.001) { item.ratio = r; clampCrop(item); img.style.cssText = cropStyle(item); }
           });
         }
-        card.querySelector(".home-gallery__name").textContent = item.name;
+        // השם מתחת לתמונה: לוחצים וכותבים (שינוי שם לפרויקט: גם בעמוד הבית וגם בעמוד שלו)
+        const nameEl = card.querySelector(".home-gallery__name");
+        nameEl.textContent = item.name;
+        nameEl.contentEditable = "plaintext-only";
+        if (nameEl.contentEditable !== "plaintext-only") nameEl.contentEditable = "true";
+        nameEl.classList.add("admin__home-name");
+        nameEl.title = "לחצי כדי לשנות את השם";
+        nameEl.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); nameEl.blur(); } });
+        nameEl.addEventListener("input", function () {
+          item.name = nameEl.innerText.replace(/\s+/g, " ").trim();
+          item.nameChanged = true;
+          card.classList.add("is-changed");
+          homeStatus.textContent = "יש שינויים שלא נשמרו";
+        });
         if (!item.isVideo) {
           card.classList.toggle("is-selected", index === selectedHome);
           if (index === selectedHome) card.insertAdjacentHTML("beforeend", '<span class="edit-badge admin__home-hint">גררי את התמונה כדי לבחור מה רואים</span>');
@@ -507,6 +521,12 @@
             : `<img class="home-gallery__slide is-active" src="${escapeAttr(item.src)}" alt="${escapeAttr(item.alt)}" data-original="${escapeAttr(item.original)}" data-crop="${round2(item.dx)} ${round2(item.dy)} ${round2(item.zoom)} ${round2(item.rot)}">`;
           return `<div class="home-gallery__media">\n          ${media}\n        </div>`;
         });
+        // שמות שהשתנו (לפי המקום המקורי בעמוד)
+        let k = -1;
+        html = html.replace(/<p class="home-gallery__name">[\s\S]*?<\/p>/g, function (block) {
+          const item = byOrig[++k];
+          return item && item.nameChanged ? `<p class="home-gallery__name">${escapeText(item.name)}</p>` : block;
+        });
         if (orderChanged) html = reorderHome(html);
         await github("index.html", { method: "PUT", body: JSON.stringify({ message: orderChanged ? "Home: new order and covers (from the admin page)" : "Home: new covers (from the admin page)", content: textToBase64(html), branch: BRANCH, sha: page.sha }) });
         if (orderChanged) {
@@ -520,7 +540,16 @@
           homeItems.forEach((item, i) => { item.orig = i; });
           orderChanged = false;
         }
-        homeItems.forEach(item => { item.changed = false; item.originalBlob = null; item.videoFile = null; item.posterBlob = null; });
+        // שם חדש לפרויקט עם עמוד: מתעדכן גם בעמוד עצמו (שם הפרויקט והשם בלשונית)
+        for (const item of homeItems.filter(it => it.nameChanged && it.page)) {
+          homeStatus.textContent = `מעדכן את השם בעמוד ${item.page}…`;
+          const projectPage = await currentFile(item.page + ".html");
+          const projectHtml = base64ToText(projectPage.content)
+            .replace(/<p class="project-meta project-meta--title">[\s\S]*?<\/p>/, `<p class="project-meta project-meta--title">${escapeText(item.name)}</p>`)
+            .replace(/<title>[^<]*<\/title>/, `<title>May Mina | ${escapeText(item.name)}</title>`);
+          await github(item.page + ".html", { method: "PUT", body: JSON.stringify({ message: `${item.page}: renamed (from the admin page)`, content: textToBase64(projectHtml), branch: BRANCH, sha: projectPage.sha }) });
+        }
+        homeItems.forEach(item => { item.changed = false; item.nameChanged = false; item.originalBlob = null; item.videoFile = null; item.posterBlob = null; });
         renderHome();
         homeStatus.textContent = "נשמר ✓ האתר יתעדכן תוך דקה-שתיים";
       } catch (error) {

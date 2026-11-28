@@ -2271,3 +2271,14 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   border-radius: 0;
 }
+
+/* עמוד הניהול: השם מתחת לכל פרויקט בגריד של עמוד הבית אפשר לשנות */
+.admin__home-name {
+  outline: 1px dashed rgba(235, 255, 18, 0.6);
+  outline-offset: 2px;
+  cursor: text;
+}
+
+.admin__home-name:focus {
+  outline: 2px solid var(--color-marker);
+}

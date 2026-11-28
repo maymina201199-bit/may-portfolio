@@ -91,7 +91,7 @@ if (EDIT_MODE) {
 const page = document.querySelector(".project-page");
 
 // הסדר של עמודי הפרויקטים, כמו בגריד בעמוד הבית. "Next project" מוביל לבא אחריו
-const PROJECT_ORDER = ["manyone", "modern-warfare", "hevel", "eat-and-drink", "sabra", "sela", "1984-2025", "vc-bezalel", "portrait", "lifta"];
+const PROJECT_ORDER = ["manyone", "modern-warfare", "hevel", "eat-and-drink", "sabra", "sela", "1984-2025", "poster-1", "vc-bezalel", "poster-3", "portrait", "poster-2", "lifta"];
 
 if (page) {
   // בונים את המפה: עותק מוקטן של כל התוכן של העמוד

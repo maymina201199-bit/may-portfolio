@@ -1,6 +1,7 @@
 // ===== העתקה: הסמן משתנה לאייקון של העתקה (מהפיגמה) =====
-// מתי: כשהעכבר על המייל או על הטלפון, וכל עוד יש טקסט מסומן (משפט, פסקה), בכל מקום במסך.
-// מעל הסימון עצמו האייקון שחור (שלא ייעלם באפור של הסימון), בשאר המקומות לבן.
+// מתי: כשהעכבר על המייל או על הטלפון, או על טקסט מסומן (משפט, פסקה) וקצת מסביבו.
+// יוצאים קצת מהאזור של הסימון: חוזר הסמן הרגיל, ולחיצה שם מבטלת את הסימון (כמו תמיד).
+// מעל הסימון עצמו האייקון שחור (שלא ייעלם באפור של הסימון), מסביבו לבן.
 // לחיצה מעתיקה (המייל / הטלפון / הטקסט המסומן), ובמקום הסמן מופיע "copied!" ל-2 שניות.
 // אחר כך חוזר הסמן הרגיל, עד שהעכבר יוצא ונכנס שוב. גם Cmd+C מציג "copied!".
 // רק במחשב עם עכבר. בטלפון המייל והטלפון נשארים קישורים רגילים.
@@ -27,13 +28,14 @@
   }
   // לחיצה על קישור או כפתור עובדת כרגיל, גם כשיש טקסט מסומן
   const isControl = target => target && target.closest && target.closest("a, button, input, textarea, select, video");
-  // האם העכבר על הטקסט המסומן
-  function overSelection() {
+  // האם העכבר על הטקסט המסומן (margin = כמה פיקסלים מסביב עוד נחשבים "על הסימון")
+  const NEAR = 24;
+  function overSelection(margin = 0) {
     const selection = window.getSelection();
     if (!selection || selection.isCollapsed || !selection.toString().trim()) return false;
     for (let i = 0; i < selection.rangeCount; i++) {
       for (const box of selection.getRangeAt(i).getClientRects()) {
-        if (mouseX >= box.left && mouseX <= box.right && mouseY >= box.top && mouseY <= box.bottom) return true;
+        if (mouseX >= box.left - margin && mouseX <= box.right + margin && mouseY >= box.top - margin && mouseY <= box.bottom + margin) return true;
       }
     }
     return false;
@@ -42,7 +44,7 @@
   function update(target) {
     const now = Date.now();
     const onContact = !!contactOf(target);
-    const onCopyable = onContact || (hasSelection() && !isControl(target));
+    const onCopyable = onContact || (overSelection(NEAR) && !isControl(target));
     cursor.dataset.on = !onContact && overSelection() ? "selection" : "";
     if (!onCopyable) resting = false;
     let state = "";
@@ -81,9 +83,10 @@
     const href = contact.getAttribute("href") || "";
     copy(href.startsWith("mailto:") ? href.slice(7) : contact.textContent.trim());
   });
-  // לחיצה כשיש טקסט מסומן (עליו או בכל מקום אחר במסך): מעתיקים אותו, ואז הסימון יורד
+  // לחיצה על הטקסט המסומן (או קרוב אליו): מעתיקים אותו, ואז הסימון יורד.
+  // לחיצה רחוקה ממנו: רגילה (הסימון מתבטל, בלי להעתיק)
   document.addEventListener("mousedown", function (event) {
-    if (event.button !== 0 || contactOf(event.target) || isControl(event.target) || !hasSelection()) return;
+    if (event.button !== 0 || contactOf(event.target) || isControl(event.target) || !hasSelection() || !overSelection(NEAR)) return;
     event.preventDefault();
     const text = window.getSelection().toString().trim();
     copy(text);
