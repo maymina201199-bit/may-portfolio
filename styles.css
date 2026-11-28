@@ -964,6 +964,7 @@ body {
 
 /* כל התוכן של עמוד הפרויקט: מיושר ל-"may mina ." משמאל, ובאותו מרחק מימין */
 .project-page {
+  position: relative; /* הכפתורים של העמוד (page-button) ממוקמים ביחס אליו */
   margin: var(--space-project-intro-top) var(--space-project-edge) var(--space-project-edge);
 }
 
@@ -2281,4 +2282,61 @@ body {
 
 .admin__home-name:focus {
   outline: 2px solid var(--color-marker);
+}
+
+/* ===== כפתור בעמוד (מוסיפים ועורכים בעמוד הניהול), כמו בפיגמה:
+   מסגרת לבנה דקה בלי מילוי, טקסט 18 (כמו הכותרות). המיקום: --x באחוזים מרוחב העמוד,
+   --y בפיקסלים של עמוד ברוחב 1440 (גדל ומתכווץ עם המסך) ===== */
+.page-button {
+  position: absolute;
+  left: calc(var(--x, 50) * 1%);
+  top: calc(var(--y, 0) * 100vw / 1440);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(38px * var(--project-scale));
+  padding: 0 calc(22px * var(--project-scale));
+  border: var(--line-width) solid var(--color-home-text);
+  color: var(--color-home-text);
+  font-size: var(--home-text-size);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+/* כשהעכבר עליו: לבן מלא עם טקסט שחור, כמו "Next project" */
+.page-button:hover {
+  background-color: var(--color-home-text);
+  color: var(--color-home-background);
+}
+
+/* בטלפון: בלי מיקום חופשי, הכפתור מופיע מתחת לטקסט של הפרויקט */
+@media (max-width: 700px) {
+  .page-button {
+    position: static;
+    margin: 24px 0 0;
+  }
+}
+
+/* מצב עריכה: גוררים את הכפתור כדי להזיז אותו, ולחיצה בוחרת אותו */
+.is-editing .page-button {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.is-editing .page-button.is-selected {
+  outline: 3px solid var(--color-marker);
+  outline-offset: 3px;
+}
+
+.edit-tools input[type="text"],
+.edit-tools input[type="url"] {
+  padding: 5px 8px;
+  border: var(--line-width) solid var(--color-ink);
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  direction: ltr;
 }

@@ -131,7 +131,7 @@
   addButton.textContent = isFeed ? "+ הוספת פוסט (תמונה או סרטון)" : "+ הוספת תמונות";
   section.after(addButton);
 
-  let editor, texts, introImage, chart;
+  let editor, texts, introImage, chart, pageButtons;
   let dirty = false;
   const changed = () => { dirty = true; say("יש שינויים שלא נשמרו"); };
   // שינוי בגריד / בפיד (ולא רק בטקסט). רק אז שומרים את הגריד מחדש
@@ -150,7 +150,7 @@
       say("שומר את העמוד…");
       const page = await currentFile(pageFile);
       const html = base64ToText(page.content);
-      const updated = chart.apply(introImage.apply(texts.apply(layoutChanged ? editor.writePage(html) : html)));
+      const updated = pageButtons.apply(chart.apply(introImage.apply(texts.apply(layoutChanged ? editor.writePage(html) : html))));
       await github(pageFile, { method: "PUT", body: JSON.stringify({ message: `${pageFile}: updated from the admin page`, content: textToBase64(updated), branch: BRANCH, sha: page.sha }) });
       // שם חדש לפרויקט: מתעדכן גם מתחת לתמונה שלו בעמוד הבית
       const newTitle = texts.newTitle();
@@ -315,6 +315,95 @@
         const title = titleField && titleField.read();
         if (title && title !== titleField.original) html = html.replace(/<title>[^<]*<\/title>/, `<title>May Mina | ${escapeText(title)}</title>`);
         return html;
+      },
+    };
+  }
+
+  // ===================== כפתורים בעמוד (כמו "explore the IG page") =====================
+  // "+ הוספת כפתור" בפס העליון. גוררים כפתור כדי להזיז אותו לכל מקום בעמוד.
+  // לחיצה עליו פותחת למטה: הטקסט, הקישור (לאן הוא מוביל) ומחיקה
+  function buttonsEditor() {
+    const page = document.querySelector(".project-page");
+    let edited = false, selected = null;
+    const toPage = () => page.getBoundingClientRect();
+    function makeEditable(link) {
+      link.addEventListener("click", e => e.preventDefault()); // בעריכה הכפתור לא מוביל לשום מקום
+      link.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        const box = toPage();
+        const start = { x: e.clientX, y: e.clientY, left: link.offsetLeft, top: link.offsetTop };
+        let moved = false;
+        function onMove(ev) {
+          const dx = ev.clientX - start.x, dy = ev.clientY - start.y;
+          if (!moved && Math.hypot(dx, dy) < 4) return;
+          moved = true;
+          const x = (start.left + dx) / box.width * 100;            // באחוזים מרוחב העמוד
+          const y = (start.top + dy) * 1440 / window.innerWidth;     // בפיקסלים של עמוד ברוחב 1440
+          link.style.setProperty("--x", Math.round(Math.max(0, Math.min(98, x)) * 100) / 100);
+          link.style.setProperty("--y", Math.round(Math.max(0, y)));
+        }
+        function onUp() {
+          document.removeEventListener("pointermove", onMove);
+          document.removeEventListener("pointerup", onUp);
+          if (moved) { edited = true; changed(); }
+          select(link);
+        }
+        document.addEventListener("pointermove", onMove);
+        document.addEventListener("pointerup", onUp);
+      });
+    }
+    function select(link) {
+      document.querySelectorAll(".page-button.is-selected").forEach(b => b.classList.remove("is-selected"));
+      selected = link;
+      if (!link) { bottomBar.hidden = true; return; }
+      link.classList.add("is-selected");
+      bottomBar.hidden = false;
+      bottomBar.innerHTML = "";
+      const g = document.createElement("div");
+      g.className = "edit-tools__group";
+      g.innerHTML = `<span>כפתור:</span><input type="text" placeholder="הטקסט על הכפתור" size="24">
+        <span>מוביל ל:</span><input type="url" placeholder="https://..." size="34">`;
+      const [textInput, urlInput] = g.querySelectorAll("input");
+      textInput.value = link.textContent;
+      urlInput.value = link.getAttribute("href") || "";
+      textInput.addEventListener("input", () => { link.textContent = textInput.value || "button"; edited = true; changed(); });
+      urlInput.addEventListener("input", () => { link.setAttribute("href", urlInput.value.trim()); edited = true; changed(); });
+      g.appendChild(button("מחיקת הכפתור", "", () => { link.remove(); edited = true; changed(); select(null); }));
+      g.appendChild(button("✕", "סגירה", () => select(null)));
+      bottomBar.appendChild(g);
+    }
+    page.querySelectorAll(".page-button").forEach(makeEditable);
+    // הכפתור בפס העליון
+    const addButton = button("+ הוספת כפתור", "כפתור חדש בעמוד (גוררים אותו למקום)", function () {
+      const link = document.createElement("a");
+      link.className = "page-button";
+      link.textContent = "explore the IG page";
+      link.href = "";
+      // מופיע באמצע המסך, ומשם גוררים
+      const box = toPage();
+      link.style.setProperty("--x", 45);
+      link.style.setProperty("--y", Math.round((window.innerHeight / 2 - box.top) * 1440 / window.innerWidth));
+      const intro = page.querySelector(".project-intro");
+      if (intro) intro.after(link); else page.prepend(link);
+      makeEditable(link);
+      edited = true;
+      changed();
+      select(link);
+    });
+    topBar.insertBefore(addButton, topBar.querySelector("#edit-cancel"));
+    return {
+      apply(html) {
+        if (!edited) return html;
+        // מוחקים את הכפתורים הישנים, ומכניסים את כולם מחדש מתחת לפתיחה (בטלפון הם מופיעים שם)
+        html = html.replace(/\n*[ \t]*<!-- כפתורים בעמוד[^>]*-->/g, "").replace(/\n?[ \t]*<a class="page-button"[^>]*>[\s\S]*?<\/a>/g, "");
+        const links = [...page.querySelectorAll(".page-button")].map(function (link) {
+          const href = link.getAttribute("href") || "";
+          const external = /^https?:/.test(href);
+          return `    <a class="page-button" href="${escapeAttr(href)}"${external ? ' target="_blank" rel="noopener"' : ""} style="--x: ${link.style.getPropertyValue("--x").trim() || 50}; --y: ${link.style.getPropertyValue("--y").trim() || 0}">${escapeText(link.textContent.trim())}</a>`;
+        });
+        edited = false;
+        if (!links.length) return html;
+        return html.replace(/(<section class="project-intro[^"]*"[^>]*>[\s\S]*?<\/section>)/, (all) => `${all}\n\n    <!-- כפתורים בעמוד (מוסיפים ועורכים בעמוד הניהול) -->\n${links.join("\n")}`);
       },
     };
   }
@@ -1123,6 +1212,7 @@
     texts = textEditor(doc);
     introImage = introEditor();
     chart = chartEditor(doc);
+    pageButtons = buttonsEditor();
     editor = isFeed ? feedEditor(source) : gridEditor(source);
     addButton.addEventListener("click", () => editor.add());
     if (!readToken()) say("אין מפתח GitHub בדפדפן הזה: אפשר לנסות, אבל כדי לשמור צריך לשמור מפתח בעמוד הניהול.");
