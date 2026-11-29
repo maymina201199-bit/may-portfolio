@@ -643,6 +643,10 @@ body {
   }
 
   /* בטלפון: כותרת המשנה ליד השם, עם אותם רווחים */
+  .home-gallery__item .home-gallery__name:has(+ .home-gallery__subtitle) {
+    padding-right: 0;
+  }
+
   .home-gallery__item .home-gallery__subtitle {
     height: auto;
     padding: 15px var(--space-page) 32px 0;
@@ -2760,5 +2764,74 @@ body:has(.site-footer:not(.site-footer--end)) {
     margin: 0 var(--space-page);
     box-shadow: 0 0 0 var(--space-page) var(--color-home-background);
     clip-path: inset(0 calc(-1 * var(--space-page)) 0 calc(-1 * var(--space-page)));
+  }
+}
+
+/* ===== טלפון: הראש של עמוד הבית =====
+   הטקסטים גדולים ב-20%. אין טלפון, ריבוע אדום ועיגול: במקומם "info" מימין, בשורה של השם.
+   "works" נשאר, וכל הקטגוריות נפתחות מחץ בצד ימין של המסך */
+.home-menu__toggle {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  :root {
+    --home-text-size: 18px;      /* 15px * 1.2 */
+    --contact-size: 18px;
+    --project-name-size: 18px;
+    --project-text-size: calc(34px * var(--project-scale) * 1.2);
+    --project-text-line: calc(36px * var(--project-scale) * 1.2);
+  }
+
+  .home-page .home-header__phone,
+  .home-page .admin-link,
+  .home-page .home-process-link {
+    display: none;
+  }
+
+  .home-header .info-open {
+    top: var(--space-home-top);
+    right: var(--space-page);
+  }
+
+  /* "works" משמאל והחץ מימין, באותה שורה */
+  .home-menu {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .home-menu .home-menu__label {
+    margin: 0;
+  }
+
+  .home-menu .home-menu__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin-right: -9px; /* החץ עצמו מיושר לשוליים של המסך */
+    color: var(--color-home-text);
+  }
+
+  .home-menu__toggle svg {
+    transition: transform 200ms ease;
+  }
+
+  /* פתוח: החץ מתהפך למעלה, והרשימה מופיעה מתחת ל-"works" */
+  .home-menu.is-open .home-menu__toggle svg {
+    transform: rotate(180deg);
+  }
+
+  .home-menu .home-menu__list {
+    display: none;
+    flex-basis: 100%;
+    margin-top: 1lh;
+  }
+
+  .home-menu.is-open .home-menu__list {
+    display: block;
   }
 }
