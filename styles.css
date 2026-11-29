@@ -3118,16 +3118,34 @@ body:has(.site-footer:not(.site-footer--end)) {
   }
 }
 
-/* ===== טלפון: השורה שמחליקים בה הצידה (project.js, MOBILE_SWIPE) =====
-   כל דימוי ברוחב מלא, נעצר בדיוק במקום (scroll-snap). מתחת: חץ, המספר וחץ */
+/* ===== טלפון: סידור מיוחד של הדימויים (project.js, MOBILE_LAYOUT) =====
+   דימויים רגילים ברוחב מלא, שורות שמחליקים בהן הצידה (swipe), וגריד של 2 בשורה */
+.mobile-layout[hidden],
 .swipe[hidden] {
   display: none;
 }
 
-.swipe {
+.project-images.is-moved-out {
+  display: none;
+}
+
+.mobile-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-project-images-gap);
   margin-top: var(--space-project-images-gap);
 }
 
+.mobile-layout .tile {
+  width: 100%;
+  aspect-ratio: 5 / 4;
+}
+
+.mobile-layout .tile[data-shape="port"] { aspect-ratio: 4 / 5; }
+.mobile-layout .tile[data-shape="orig"] { aspect-ratio: var(--ratio, 1.25); }
+.mobile-layout .tile[style*="--w"] { aspect-ratio: var(--w) / var(--h); }
+
+/* כל הדימויים בשורה שמחליקים בה: באותו רוחב ובאותה צורה */
 .swipe__track {
   display: flex;
   overflow-x: auto;
@@ -3139,14 +3157,43 @@ body:has(.site-footer:not(.site-footer--end)) {
   display: none;
 }
 
-.swipe__slide {
+.mobile-layout .swipe .tile.swipe__slide {
   flex: 0 0 100%;
-  aspect-ratio: 5 / 4;
+  aspect-ratio: var(--swipe-ratio, 1.25);
   scroll-snap-align: start;
 }
 
-.swipe__slide[data-shape="port"] {
-  aspect-ratio: 4 / 5;
+/* 2 דימויים בשורה */
+.mobile-pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-project-images-gap);
+}
+
+/* בלי הדימוי הגדול של הפתיחה (בעמודים שביקשו) */
+@media (max-width: 700px), (hover: none) and (max-height: 500px) {
+  .mobile-no-intro .project-intro__image,
+  .mobile-no-intro .project-intro__frame {
+    display: none;
+  }
+
+  /* סרטון בגריד: האייקון של הסרטון בפינה (לחיצה פותחת אותו על כל המסך) */
+  .tile.is-video-tile::after {
+    content: "";
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    width: 18px;
+    height: calc(18px * 48.7709 / 49.9649);
+    background: url("images/icon-video.svg") no-repeat center / contain;
+    pointer-events: none;
+  }
+}
+
+/* סרטון בודד שנפתח על כל המסך: אין לאן לדפדף */
+.video-viewer .viewer-arrow {
+  visibility: hidden;
 }
 
 .swipe__bar {

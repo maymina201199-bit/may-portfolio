@@ -784,73 +784,171 @@ function enablePinch(viewer, getTarget) {
   phone.addEventListener("change", place);
 })();
 
-// ===== בטלפון: חלק מהדימויים בשורה אחת שמחליקים הצידה (swipe) =====
-// בעמודים שברשימה: הדימויים הראשונים נשארים כרגיל, וכל השאר עוברים לשורה אחת שמחליקים בה,
-// עם חיצים והמספר (03 / 22) מתחתיה. לחיצה על דימוי פותחת אותו בגדול, כרגיל.
-// במחשב הכול חוזר לגריד הרגיל
-const MOBILE_SWIPE = {
-  "modern-warfare": 1, // כמה דימויים מהגריד נשארים רגילים (אחרי הדימוי הגדול של הפתיחה) לפני השורה שמחליקים בה
+// ===== בטלפון: סידור מיוחד של הדימויים בחלק מהעמודים =====
+// רק בטלפון. במחשב הכול נשאר בגריד הרגיל, בדיוק כמו שהיה.
+// המספרים הם המקום של הדימוי בגריד של העמוד (1 = הדימוי הראשון אחרי הדימוי הגדול של הפתיחה).
+//   מספר        = דימוי רגיל, ברוחב מלא
+//   swipe(...)  = שורה אחת שמחליקים בה הצידה, עם חיצים ומספר (03 / 08) מתחתיה
+//   pairs(...)  = גריד של 2 דימויים בשורה
+// hideIntro: בלי הדימוי הגדול של הפתיחה
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+const swipe = (...items) => ({ swipe: items.flat() });
+const pairs = (...items) => ({ pairs: items.flat() });
+const MOBILE_LAYOUT = {
+  "modern-warfare": { blocks: [1, swipe(range(2, 24))] },
+  "eat-and-drink":  { blocks: [1, 2, 3, swipe(range(4, 11)), 12, 13, 14, 15] },
+  "hevel":          { hideIntro: true, blocks: [swipe(1, 2), 3, 4, 8, swipe(5, 6, 7, 9), 10, 11, 12] },
+  "sabra":          { blocks: [swipe(1, 2, 3), pairs(range(4, 13))] },
 };
+
 (function () {
   const pageName = location.pathname.split("/").pop().replace(".html", "");
-  const keep = MOBILE_SWIPE[pageName];
-  if (keep === undefined || EDIT_MODE) return;
-  const grid = document.querySelector(".project-page .project-grid");
+  const layout = MOBILE_LAYOUT[pageName];
+  if (!layout || EDIT_MODE) return;
+  const page = document.querySelector(".project-page");
+  const grid = page && page.querySelector(":scope > .project-images");
   if (!grid) return;
-  const tiles = [...grid.querySelectorAll(":scope > .tile")].slice(keep);
-  if (tiles.length < 2) return;
+  const tiles = [...grid.querySelectorAll(":scope > .tile")];
+  const tileAt = n => tiles[n - 1];
+  if (layout.hideIntro) document.body.classList.add("mobile-no-intro");
 
-  const swipe = document.createElement("div");
-  swipe.className = "swipe";
-  swipe.hidden = true;
-  swipe.innerHTML =
-    '<div class="swipe__track"></div>' +
-    '<div class="swipe__bar">' +
-      '<button class="viewer-arrow viewer-arrow--prev" type="button" aria-label="previous"><img src="images/arrow-right.png" alt=""></button>' +
-      '<span class="viewer-count"></span>' +
-      '<button class="viewer-arrow viewer-arrow--next" type="button" aria-label="next"><img src="images/arrow-right.png" alt=""></button>' +
-    '</div>';
-  grid.after(swipe);
-  const track = swipe.querySelector(".swipe__track");
-  const count = swipe.querySelector(".viewer-count");
   const two = n => String(n).padStart(2, "0");
+  // הצורה (רוחב חלקי גובה) של משבצת, כמו בגריד: שוכב 5:4, עומד 4:5, או הצורה שלה
+  function tileRatio(tile) {
+    const style = tile.dataset.gridStyle || tile.getAttribute("style") || "";
+    const w = parseFloat((style.match(/--w:\s*([\d.]+)/) || [])[1]);
+    const h = parseFloat((style.match(/--h:\s*([\d.]+)/) || [])[1]);
+    if (w && h) return w / h;
+    if (tile.dataset.shape === "port") return 0.8;
+    if (tile.dataset.shape === "orig") return parseFloat(tile.dataset.ratio) || 1.25;
+    return 1.25;
+  }
+  const GRID_PROPS = ["grid-column", "grid-row", "height", "left", "top", "width", "position"];
 
-  // איזה דימוי רואים עכשיו, לפי כמה גללו הצידה
-  const currentSlide = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-  function showCount() {
-    count.innerHTML = `${two(currentSlide() + 1)}<span class="viewer-count__slash">/</span>${two(tiles.length)}`;
+  // שורה שמחליקים בה: כל הדימויים באותו רוחב ובאותה צורה (של הדימוי הראשון בשורה)
+  function buildSwipe(group) {
+    const box = document.createElement("div");
+    box.className = "swipe";
+    box.innerHTML =
+      '<div class="swipe__track"></div>' +
+      '<div class="swipe__bar">' +
+        '<button class="viewer-arrow viewer-arrow--prev" type="button" aria-label="previous"><img src="images/arrow-right.png" alt=""></button>' +
+        '<span class="viewer-count"></span>' +
+        '<button class="viewer-arrow viewer-arrow--next" type="button" aria-label="next"><img src="images/arrow-right.png" alt=""></button>' +
+      '</div>';
+    const track = box.querySelector(".swipe__track");
+    const count = box.querySelector(".viewer-count");
+    const slides = group.map(tileAt).filter(Boolean);
+    const current = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    const showCount = () => { count.innerHTML = `${two(current() + 1)}<span class="viewer-count__slash">/</span>${two(slides.length)}`; };
+    const go = direction => track.scrollTo({ left: ((current() + direction + slides.length) % slides.length) * track.clientWidth, behavior: "smooth" });
+    box.querySelector(".viewer-arrow--prev").addEventListener("click", () => go(-1));
+    box.querySelector(".viewer-arrow--next").addEventListener("click", () => go(1));
+    track.addEventListener("scroll", showCount, { passive: true });
+    return { box, track, slides, showCount };
   }
-  function go(direction) {
-    const next = (currentSlide() + direction + tiles.length) % tiles.length;
-    track.scrollTo({ left: next * track.clientWidth, behavior: "smooth" });
+
+  const holder = document.createElement("div");
+  holder.className = "mobile-layout";
+  holder.hidden = true;
+  grid.after(holder);
+  let built = null;
+
+  function moveOut(tile, into) {
+    if (tile.dataset.gridStyle === undefined) tile.dataset.gridStyle = tile.getAttribute("style") || "";
+    GRID_PROPS.forEach(prop => tile.style.removeProperty(prop));
+    into.appendChild(tile);
   }
-  swipe.querySelector(".viewer-arrow--prev").addEventListener("click", () => go(-1));
-  swipe.querySelector(".viewer-arrow--next").addEventListener("click", () => go(1));
-  track.addEventListener("scroll", showCount, { passive: true });
 
   const phone = window.matchMedia("(max-width: 700px), (hover: none) and (max-height: 500px)");
   function place() {
     if (phone.matches) {
-      tiles.forEach(function (tile) {
-        if (tile.parentNode === track) return;
-        tile.dataset.gridStyle = tile.getAttribute("style") || ""; // המיקום בגריד, לחזרה למחשב
-        tile.removeAttribute("style");
-        tile.classList.add("swipe__slide");
-        track.appendChild(tile);
+      holder.innerHTML = "";
+      built = [];
+      layout.blocks.forEach(function (block) {
+        if (typeof block === "number") {
+          if (tileAt(block)) moveOut(tileAt(block), holder);
+        } else if (block.swipe) {
+          const s = buildSwipe(block.swipe);
+          holder.appendChild(s.box);
+          s.slides.forEach(tile => { moveOut(tile, s.track); tile.classList.add("swipe__slide"); });
+          // כל השורה בצורה של הדימוי הראשון בה
+          if (s.slides[0]) s.box.style.setProperty("--swipe-ratio", tileRatio(s.slides[0]));
+          built.push(s);
+        } else if (block.pairs) {
+          const box = document.createElement("div");
+          box.className = "mobile-pairs";
+          holder.appendChild(box);
+          block.pairs.map(tileAt).filter(Boolean).forEach(tile => moveOut(tile, box));
+        }
       });
-      swipe.hidden = false;
-      showCount();
+      holder.hidden = false;
+      grid.classList.add("is-moved-out");
+      built.forEach(s => s.showCount());
     } else {
       tiles.forEach(function (tile) {
-        if (tile.parentNode !== track) return;
-        tile.setAttribute("style", tile.dataset.gridStyle || "");
+        if (tile.dataset.gridStyle === undefined) return;
+        tile.setAttribute("style", tile.dataset.gridStyle);
+        delete tile.dataset.gridStyle;
         tile.classList.remove("swipe__slide");
-        grid.appendChild(tile);
+        grid.appendChild(tile); // לפי הסדר המקורי
       });
-      swipe.hidden = true;
-      if (window.packGrid) window.packGrid(grid);
+      holder.hidden = true;
+      holder.innerHTML = "";
+      grid.classList.remove("is-moved-out");
+      if (window.packGrid && grid.classList.contains("project-grid")) window.packGrid(grid);
     }
   }
   place();
   phone.addEventListener("change", place);
+})();
+
+// ===== בטלפון: סרטון בגריד נפתח על כל המסך עם סאונד (כמו הסרטונים בפיד) =====
+// בעמוד הוא ממשיך להתנגן בלי סאונד, עם האייקון של הסרטון בפינה
+(function () {
+  if (EDIT_MODE) return;
+  const page = document.querySelector(".project-page");
+  if (!page) return;
+  const videoTiles = [...page.querySelectorAll(":scope > .project-images:not(.project-feed) .tile, .mobile-layout .tile")]
+    .filter(tile => tile.querySelector("video.project-images__image"));
+  if (!videoTiles.length) return;
+  const phone = window.matchMedia("(max-width: 700px), (hover: none) and (max-height: 500px)");
+
+  const viewer = document.createElement("div");
+  viewer.className = "feed-viewer video-viewer";
+  viewer.innerHTML = '<div class="feed-viewer__post"><div class="feed-viewer__media"></div></div>';
+  document.body.appendChild(viewer);
+  const post = viewer.querySelector(".feed-viewer__post");
+  const media = viewer.querySelector(".feed-viewer__media");
+  let video = null;
+  function close() {
+    viewer.classList.remove("is-open");
+    if (video) video.pause();
+    media.innerHTML = "";
+    video = null;
+  }
+  addViewerControls(viewer, () => {}, () => {}, close);
+  viewer.addEventListener("click", function (event) {
+    if (!event.target.closest(".feed-viewer__post")) { close(); return; }
+    if (video) { if (video.paused) video.play().catch(function () {}); else video.pause(); }
+  });
+
+  videoTiles.forEach(function (tile) {
+    tile.classList.add("is-video-tile");
+    const source = tile.querySelector("video");
+    tile.addEventListener("click", function (event) {
+      if (!phone.matches) return; // במחשב: כמו קודם (לחיצה מדליקה סאונד / עוצרת)
+      event.stopPropagation();
+      event.preventDefault();
+      video = document.createElement("video");
+      video.src = source.currentSrc || source.src;
+      video.playsInline = true;
+      video.loop = true;
+      video.addEventListener("loadedmetadata", () => post.style.setProperty("--post-ratio", video.videoWidth / video.videoHeight));
+      media.innerHTML = "";
+      media.appendChild(video);
+      viewer.classList.add("is-open");
+      video.play().catch(function () {});
+    }, true);
+  });
 })();
