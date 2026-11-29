@@ -2905,3 +2905,48 @@ body:has(.site-footer:not(.site-footer--end)) {
     margin-top: 6px;
   }
 }
+
+/* ===== טלפון: עמוד הבית ועמודי הפרויקטים =====
+   הדימויים בעמוד הבית עם שוליים מימין ומשמאל, כמו השורה של "may mina ." ו-info,
+   והשם קרוב יותר לדימוי שמעליו, בגודל קטן יותר (ניסיון) */
+.home-menu__project {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .home-gallery {
+    padding: 0 var(--space-page);
+  }
+
+  .home-gallery__item .home-gallery__name,
+  .home-gallery__item .home-gallery__subtitle {
+    padding-top: 8px;
+    padding-left: 0;
+    font-size: 15px;
+  }
+
+  .home-gallery__item .home-gallery__name:not(:has(+ .home-gallery__subtitle)) {
+    padding-right: 0;
+  }
+
+  .home-gallery__item .home-gallery__subtitle {
+    padding-right: 0;
+  }
+
+  /* עמוד פרויקט רגיל: במקום "works" כתוב שם הפרויקט, ולידו התחום באפור.
+     השורות של השם והתחום מתחת לתפריט כבר לא צריכות להופיע */
+  .has-project-row .home-menu__project {
+    display: block;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .has-project-row .home-menu .home-menu__label,
+  .has-project-row .project-meta {
+    display: none;
+  }
+
+  .home-menu__project-field {
+    color: var(--color-home-muted);
+  }
+}

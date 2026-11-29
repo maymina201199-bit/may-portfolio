@@ -14,6 +14,23 @@
     menu.querySelectorAll(".home-menu__list button, .home-menu__label").forEach(b => b.addEventListener("click", () => setMenuOpen(false)));
   }
 
+  // ----- בטלפון, בעמוד פרויקט רגיל (לא סושיאל): שם הפרויקט בשורה של "works", והתחום באפור לידו -----
+  const title = document.querySelector(".project-meta--title");
+  if (menu && menu.classList.contains("project-menu") && title && !document.querySelector(".project-intro--stats")) {
+    const field = document.querySelector(".project-meta--field");
+    const row = document.createElement("span");
+    row.className = "home-menu__project";
+    row.textContent = title.textContent.trim();
+    if (field && field.textContent.trim()) {
+      const gray = document.createElement("span");
+      gray.className = "home-menu__project-field";
+      gray.textContent = field.textContent.trim();
+      row.append(" ", gray);
+    }
+    menu.prepend(row);
+    document.body.classList.add("has-project-row");
+  }
+
   // ----- חלון המידע -----
   const openButton = document.querySelector(".info-open");
   if (!openButton) return;
