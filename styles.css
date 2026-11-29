@@ -3115,3 +3115,61 @@ body:has(.site-footer:not(.site-footer--end)) {
     transform: translateX(-50%);
   }
 }
+
+/* ===== טלפון: השורה שמחליקים בה הצידה (project.js, MOBILE_SWIPE) =====
+   כל דימוי ברוחב מלא, נעצר בדיוק במקום (scroll-snap). מתחת: חץ, המספר וחץ */
+.swipe[hidden] {
+  display: none;
+}
+
+.swipe {
+  margin-top: var(--space-project-images-gap);
+}
+
+.swipe__track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.swipe__track::-webkit-scrollbar {
+  display: none;
+}
+
+.swipe__slide {
+  flex: 0 0 100%;
+  aspect-ratio: 5 / 4;
+  scroll-snap-align: start;
+}
+
+.swipe__slide[data-shape="port"] {
+  aspect-ratio: 4 / 5;
+}
+
+.swipe__bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.swipe .viewer-arrow {
+  position: relative;
+  flex: none;
+  width: var(--viewer-arrow-w);
+  height: var(--viewer-arrow-h);
+  padding: 0;
+  border: var(--line-width) solid var(--color-home-text);
+  background: none;
+  cursor: pointer;
+}
+
+/* טלפון: הטקסט תמיד מעל הדימוי הראשון (וגם הכפתורים שמתחתיו) */
+@media (max-width: 700px) {
+  .project-intro__description,
+  .project-intro > .page-button {
+    order: -1;
+  }
+}

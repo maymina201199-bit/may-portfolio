@@ -729,3 +729,74 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
   place();
   phone.addEventListener("change", place);
 })();
+
+// ===== בטלפון: חלק מהדימויים בשורה אחת שמחליקים הצידה (swipe) =====
+// בעמודים שברשימה: הדימויים הראשונים נשארים כרגיל, וכל השאר עוברים לשורה אחת שמחליקים בה,
+// עם חיצים והמספר (03 / 22) מתחתיה. לחיצה על דימוי פותחת אותו בגדול, כרגיל.
+// במחשב הכול חוזר לגריד הרגיל
+const MOBILE_SWIPE = {
+  "modern-warfare": 1, // כמה דימויים מהגריד נשארים רגילים (אחרי הדימוי הגדול של הפתיחה) לפני השורה שמחליקים בה
+};
+(function () {
+  const pageName = location.pathname.split("/").pop().replace(".html", "");
+  const keep = MOBILE_SWIPE[pageName];
+  if (keep === undefined || EDIT_MODE) return;
+  const grid = document.querySelector(".project-page .project-grid");
+  if (!grid) return;
+  const tiles = [...grid.querySelectorAll(":scope > .tile")].slice(keep);
+  if (tiles.length < 2) return;
+
+  const swipe = document.createElement("div");
+  swipe.className = "swipe";
+  swipe.hidden = true;
+  swipe.innerHTML =
+    '<div class="swipe__track"></div>' +
+    '<div class="swipe__bar">' +
+      '<button class="viewer-arrow viewer-arrow--prev" type="button" aria-label="previous"><img src="images/arrow-right.png" alt=""></button>' +
+      '<span class="viewer-count"></span>' +
+      '<button class="viewer-arrow viewer-arrow--next" type="button" aria-label="next"><img src="images/arrow-right.png" alt=""></button>' +
+    '</div>';
+  grid.after(swipe);
+  const track = swipe.querySelector(".swipe__track");
+  const count = swipe.querySelector(".viewer-count");
+  const two = n => String(n).padStart(2, "0");
+
+  // איזה דימוי רואים עכשיו, לפי כמה גללו הצידה
+  const currentSlide = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+  function showCount() {
+    count.innerHTML = `${two(currentSlide() + 1)}<span class="viewer-count__slash">/</span>${two(tiles.length)}`;
+  }
+  function go(direction) {
+    const next = (currentSlide() + direction + tiles.length) % tiles.length;
+    track.scrollTo({ left: next * track.clientWidth, behavior: "smooth" });
+  }
+  swipe.querySelector(".viewer-arrow--prev").addEventListener("click", () => go(-1));
+  swipe.querySelector(".viewer-arrow--next").addEventListener("click", () => go(1));
+  track.addEventListener("scroll", showCount, { passive: true });
+
+  const phone = window.matchMedia("(max-width: 700px)");
+  function place() {
+    if (phone.matches) {
+      tiles.forEach(function (tile) {
+        if (tile.parentNode === track) return;
+        tile.dataset.gridStyle = tile.getAttribute("style") || ""; // המיקום בגריד, לחזרה למחשב
+        tile.removeAttribute("style");
+        tile.classList.add("swipe__slide");
+        track.appendChild(tile);
+      });
+      swipe.hidden = false;
+      showCount();
+    } else {
+      tiles.forEach(function (tile) {
+        if (tile.parentNode !== track) return;
+        tile.setAttribute("style", tile.dataset.gridStyle || "");
+        tile.classList.remove("swipe__slide");
+        grid.appendChild(tile);
+      });
+      swipe.hidden = true;
+      if (window.packGrid) window.packGrid(grid);
+    }
+  }
+  place();
+  phone.addEventListener("change", place);
+})();
