@@ -1031,6 +1031,16 @@ body {
   max-width: calc(100vw * 453 / 1440);
 }
 
+/* פתיחה בלי דימוי גדול (הוסר בעמוד הניהול): הטקסט משמאל, מתחת לשם הפרויקט,
+   ברוחב של הטקסט בעמודי הסושיאל, והגריד מתחיל מיד אחריו */
+.project-intro--no-image {
+  grid-template-columns: 1fr;
+}
+
+.project-intro--no-image .project-intro__description {
+  max-width: calc(100vw * 453 / 1440);
+}
+
 /* פתיחה עם טקסט משמאל ודימוי מימין (עמודי הפוסטרים), באותה חלוקה כמו בעמודי הסושיאל.
    הדימוי בצורה המלאה שלו (בלי חיתוך), ברוחב של הגרף בעמודי הסושיאל */
 .project-intro--text-left {
@@ -1204,6 +1214,29 @@ body {
   align-self: start;
 }
 
+/* ריבוע טקסט בגריד (מוסיפים בעמוד הניהול): בגובה של הטקסט עצמו.
+   קטן = כמו "may mina ." ושם הפרויקט, גדול = כמו הטקסט ליד הדימוי הגדול */
+.project-grid > .tile[data-shape="text"] {
+  aspect-ratio: auto;
+  overflow: visible;
+  container-type: normal;
+}
+
+.project-text {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.project-text--small {
+  font-size: var(--project-meta-size);
+  line-height: normal;
+}
+
+.project-text--large {
+  font-size: var(--project-text-size);
+  line-height: var(--project-text-line);
+}
+
 /* טלפון: הכול בעמודה אחת */
 @media (max-width: 700px) {
   .project-meta {
@@ -1273,6 +1306,7 @@ body {
 
   .project-intro .project-intro__description[style*="--text-width"],
   .project-intro--text-left .project-intro__description,
+  .project-intro--no-image .project-intro__description,
   .project-intro--stats .project-intro__description {
     max-width: none;
   }
@@ -2089,6 +2123,57 @@ body {
 /* מצב עריכה: הכפתור להחלפת התמונה הגדולה בראש העמוד */
 .is-editing .project-intro {
   position: relative;
+}
+
+/* הכפתורים של התמונה הגדולה (החלפה / הסרה), אחד ליד השני */
+.edit-intro-actions {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+}
+
+.edit-intro-actions .edit-intro-button {
+  position: static;
+}
+
+.project-intro--text-left .edit-intro-actions {
+  left: calc(50% + 8px);
+}
+
+/* בלי תמונה גדולה: הכפתור מעל הטקסט */
+.project-intro--no-image .edit-intro-actions {
+  position: static;
+  grid-row: 1;
+  margin-bottom: 12px;
+}
+
+/* ריבוע טקסט בגריד במצב עריכה: מסגרת, ו"כתבי כאן…" כשהוא ריק */
+.is-editing .project-grid > .tile[data-shape="text"]:not(.is-selected) {
+  outline: 1px dashed rgba(255, 255, 255, 0.4);
+}
+
+.project-text[contenteditable] {
+  outline: none;
+  cursor: text;
+}
+
+.project-text:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.4;
+}
+
+.edit-ghost--text {
+  padding: 8px;
+  background-color: var(--color-home-background);
+  color: var(--color-home-text);
+  font-size: 14px;
+}
+
+.edit-add--text {
+  padding: 16px;
 }
 
 .edit-intro-button {

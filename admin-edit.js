@@ -467,13 +467,41 @@
   }
 
   // ===================== התמונה הגדולה בראש העמוד =====================
-  // כפתור "החלפת התמונה הגדולה": תמונה (או סרטון) מהמחשב. נשמר רק אם החליפו
+  // "החלפת התמונה הגדולה": תמונה (או סרטון) מהמחשב.
+  // "הסרת התמונה הגדולה": העמוד בלי תמונה בפתיחה, והטקסט עובר שמאלה (project-intro--no-image).
+  // בעמוד בלי תמונה: "הוספת תמונה גדולה". הכול נשמר רק כשלוחצים "שמור"
   function introEditor() {
     const intro = document.querySelector(".project-intro");
-    let media = intro && intro.querySelector(".project-intro__image");
-    if (!media) return { upload: async () => {}, apply: html => html };
+    // בעמודי הסושיאל יש גרף במקום תמונה
+    if (!intro || intro.classList.contains("project-intro--stats")) return { upload: async () => {}, apply: html => html };
+    let media = intro.querySelector(".project-intro__image");
+    const textLeft = intro.classList.contains("project-intro--text-left");
     let replacement = null; // { blob } לתמונה, או { file, poster } לסרטון
-    const buttonEl = button("החלפת התמונה הגדולה", "תמונה או סרטון מהמחשב", async function () {
+    let removed = false;    // לחצו על "הסרה"
+    const alt = media ? (media.getAttribute("alt") || media.getAttribute("aria-label") || pageName) : pageName;
+
+    // הכפתורים הצהובים בפינה של הפתיחה
+    const actions = document.createElement("div");
+    actions.className = "edit-intro-actions";
+    intro.appendChild(actions);
+    function showButtons() {
+      actions.innerHTML = "";
+      actions.appendChild(button(media ? "החלפת התמונה הגדולה" : "+ הוספת תמונה גדולה", "תמונה או סרטון מהמחשב", pickNew, "edit-intro-button"));
+      if (media) actions.appendChild(button("הסרת התמונה הגדולה", "העמוד בלי תמונה בפתיחה, והטקסט עובר שמאלה", removeImage, "edit-intro-button"));
+    }
+
+    function removeImage() {
+      if (!confirm("להוריד את התמונה הגדולה מהעמוד? הטקסט יעבור שמאלה. (הקובץ עצמו לא נמחק)")) return;
+      (media.closest(".project-intro__frame") || media).remove();
+      media = null;
+      replacement = null;
+      removed = true;
+      intro.classList.add("project-intro--no-image");
+      showButtons();
+      changed();
+    }
+
+    async function pickNew() {
       const [file] = await pickFiles("image/*,video/*");
       if (!file) return;
       try {
@@ -496,13 +524,20 @@
           replacement.poster = await canvasToJpeg(canvas, 0.9);
         }
         preview.className = "project-intro__image";
-        media.replaceWith(preview);
+        if (media) media.replaceWith(preview);
+        else {
+          // אין תמונה: מחזירים אותה למקום שלה (משמאל, או מימין בעמודים עם טקסט משמאל)
+          if (textLeft) intro.insertBefore(preview, actions); else intro.prepend(preview);
+          intro.classList.remove("project-intro--no-image");
+        }
         media = preview;
+        removed = false;
+        showButtons();
         changed();
       } catch (error) { say(error.message); }
-    }, "edit-intro-button");
-    intro.appendChild(buttonEl);
-    const alt = media.getAttribute("alt") || media.getAttribute("aria-label") || pageName;
+    }
+    showButtons();
+
     let newHtml = null;
     return {
       async upload(report) {
@@ -524,9 +559,25 @@
         replacement = null;
       },
       apply(html) {
-        if (!newHtml) return html;
-        const result = html.replace(/<(img|video) class="project-intro__image"[^>]*>(<\/video>)?/, () => newHtml);
-        newHtml = null;
+        const IMAGE = /<(img|video) class="project-intro__image"[^>]*>(<\/video>)?/;
+        const FRAME = /\n?[ \t]*<div class="project-intro__frame">\s*<(img|video) class="project-intro__image"[^>]*>(<\/video>)?\s*<\/div>/;
+        const OPEN = /<section class="project-intro([^"]*)"([^>]*)>/;
+        let result = html;
+        if (removed) {
+          result = FRAME.test(result) ? result.replace(FRAME, "") : result.replace(new RegExp("\\n?[ \\t]*" + IMAGE.source), "");
+          result = result.replace(OPEN, (all, classes, rest) => classes.includes("project-intro--no-image") ? all : `<section class="project-intro${classes} project-intro--no-image"${rest}>`);
+          removed = false;
+        }
+        if (newHtml) {
+          if (IMAGE.test(result)) result = result.replace(IMAGE, () => newHtml);
+          else {
+            result = result.replace(OPEN, (all, classes, rest) => `<section class="project-intro${classes.replace(" project-intro--no-image", "")}"${rest}>`);
+            result = textLeft
+              ? result.replace(/(<section class="project-intro[^"]*"[^>]*>[\s\S]*?)(\n\s*<\/section>)/, (all, start, end) => `${start}\n      ${newHtml}${end}`)
+              : result.replace(OPEN, all => `${all}\n      ${newHtml}`);
+          }
+          newHtml = null;
+        }
         return result;
       },
     };
@@ -618,6 +669,19 @@
     say(isGrid ? "לחצי על ריבוע כדי לערוך אותו" : "העמוד עוד בסידור הישן: ככה הוא ייראה בגריד החדש. כלום לא משתנה באתר עד שלוחצים \"שמור\".");
 
     function readTile(figure) {
+      // ריבוע טקסט: השורות (שבירת שורה = <br>), הגודל (קטן / גדול) והטורים
+      if (figure.dataset.shape === "text") {
+        const paragraph = (figure.querySelector(".project-text") || figure).cloneNode(true);
+        paragraph.querySelectorAll("br").forEach(br => br.replaceWith("\n"));
+        return {
+          kind: "text", shape: "text", tag: "p", attrs: [],
+          text: paragraph.textContent.replace(/^\s+|\s+$/g, "").replace(/[ \t]*\n[ \t]*/g, "\n").replace(/[ \t]+/g, " "),
+          size: figure.dataset.size === "large" ? "large" : "small",
+          span: Math.min(6, Math.max(1, parseInt(figure.dataset.span, 10) || 2)),
+          newRow: figure.dataset.break === "1",
+          ratio: 0, dx: 0, dy: 0, zoom: 1, blob: null,
+        };
+      }
       const media = figure.querySelector(".project-images__image");
       const attrs = [...media.attributes].filter(a => a.name !== "class" && a.name !== "style").map(a => [a.name, a.value]);
       const css = name => media.style.getPropertyValue(name).trim();
@@ -660,6 +724,7 @@
     }
     // לא מזיזים את התמונה מעבר לקצה של הריבוע
     function clampCrop(item) {
+      if (item.kind === "text") return;
       // הצורה האמיתית של הריבוע (אחרי הסידור הוא יכול להיות בגובה של השורה)
       const tw = 100, th = item.actualRatio ? 100 / item.actualRatio : item.shape === "port" ? 125 : item.shape === "orig" ? 100 / boxRatioOf(item) : 80, r = item.ratio || 1.5;
       const lx = (Math.max(tw, th * r) * item.zoom - tw) / 2 / tw * 100;
@@ -690,6 +755,7 @@
         if (item.newRow) figure.dataset.break = "1";
         figure.style.setProperty("--span", item.span);
         if (item.shape === "orig") { figure.dataset.ratio = round(boxRatioOf(item)); figure.style.setProperty("--ratio", round(boxRatioOf(item))); }
+        if (item.kind === "text") { section.appendChild(textTile(item, index, figure)); return; }
         const img = document.createElement("img");
         img.className = "project-images__image";
         img.draggable = false;
@@ -719,12 +785,49 @@
       // אחרי הסידור: הצורה האמיתית של כל ריבוע, בשביל הגבולות של החיתוך
       [...section.children].forEach(function (figure, i) {
         const item = items[i];
+        if (item && item.kind === "text") { item.textHeight = figure.querySelector(".project-text").offsetHeight; return; }
         if (!item || !figure.offsetHeight) return;
         item.actualRatio = figure.offsetWidth / figure.offsetHeight;
         clampCrop(item);
         figure.querySelector("img").style.cssText = mediaStyle(item);
       });
       showTools();
+    }
+
+    // ----- ריבוע טקסט -----
+    // לחיצה בוחרת אותו, ואז כותבים בתוכו. Enter = שורה חדשה בתוך הטקסט
+    function textTile(item, index, figure) {
+      figure.dataset.size = item.size;
+      const paragraph = document.createElement("p");
+      paragraph.className = "project-text project-text--" + item.size;
+      paragraph.dataset.placeholder = "כתבי כאן…";
+      paragraph.textContent = item.text;
+      if (index === selected) {
+        paragraph.contentEditable = "plaintext-only";
+        paragraph.spellcheck = false;
+        paragraph.addEventListener("input", function () {
+          item.text = paragraph.innerText.replace(/\n$/, "");
+          changedLayout();
+          packGrid(section); // הגובה של הריבוע משתנה עם הטקסט
+          item.textHeight = paragraph.offsetHeight;
+        });
+        setTimeout(function () {
+          if (document.activeElement === paragraph) return;
+          paragraph.focus();
+          const range = document.createRange();
+          range.selectNodeContents(paragraph);
+          range.collapse(false);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+        });
+      }
+      if (item.newRow) figure.insertAdjacentHTML("beforeend", '<span class="edit-badge edit-badge--row">↵ שורה חדשה</span>');
+      figure.appendChild(paragraph);
+      if (swapping && index !== selected) figure.classList.add("is-swap-target");
+      if (item === dragging) figure.classList.add("is-dragging");
+      figure.addEventListener("pointerdown", e => startCrop(e, index, figure, paragraph));
+      return figure;
     }
 
     // ----- גרירה של ריבוע למקום אחר בגריד -----
@@ -741,9 +844,15 @@
           if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 6) return; // עוד לא גרירה, אולי לחיצה
           dragging = item;
           selected = -1;
-          ghost = document.createElement("img");
-          ghost.className = "edit-ghost";
-          ghost.src = img.src;
+          if (item.kind === "text") {
+            ghost = document.createElement("div");
+            ghost.className = "edit-ghost edit-ghost--text";
+            ghost.textContent = item.text || "טקסט";
+          } else {
+            ghost = document.createElement("img");
+            ghost.className = "edit-ghost";
+            ghost.src = img.src;
+          }
           document.body.appendChild(ghost);
           document.body.classList.add("is-dragging-tile");
           render();
@@ -799,6 +908,7 @@
       }
       if (index !== selected) { startMove(e, index, figure, img); return; }
       const item = items[index];
+      if (item.kind === "text") return; // בטקסט שנבחר: לחיצה וגרירה הן כתיבה וסימון רגילים
       const start = { x: e.clientX, y: e.clientY, dx: item.dx, dy: item.dy };
       const box = figure.getBoundingClientRect();
       figure.setPointerCapture(e.pointerId);
@@ -824,6 +934,7 @@
     const IMAGE_KEYS = ["tag", "attrs", "ratio", "blob", "blobUrl"];
     function swapImages(a, b) {
       const first = items[a], second = items[b];
+      if (first.kind === "text" || second.kind === "text") { say("אפשר להחליף רק בין תמונות. טקסט מזיזים בגרירה."); return; }
       IMAGE_KEYS.forEach(function (key) { const t = first[key]; first[key] = second[key]; second[key] = t; });
       [first, second].forEach(item => { item.dx = 0; item.dy = 0; item.zoom = 1; });
       selected = b;
@@ -833,7 +944,7 @@
     // ↑ שורה למעלה: אם התמונה מתחילה שורה חדשה, מבטלים את זה. אחרת מקדימים אותה בסדר
     // רק כמה שצריך כדי שתעלה (ממלאת משבצת פנויה למעלה)
     function moveUpRow(index) {
-      const specs = list => list.map(it => ({ span: it.span, shape: it.shape, ratio: boxRatioOf(it), newRow: it.newRow }));
+      const specs = list => list.map(it => ({ span: it.span, shape: it.shape, ratio: boxRatioOf(it), newRow: it.newRow, height: it.textHeight || 0 }));
       const topOf = (list, i) => gridLayout(section, specs(list))[i].top;
       const item = items[index];
       const now = topOf(items, index);
@@ -875,6 +986,19 @@
       };
       const spans = [1, 2, 3, 4, 5, 6].map(n => button(String(n), `${n} טורים`, () => change(it => { it.span = n; }), item.span === n ? "is-on" : ""));
       group("טורים:", ...spans);
+      if (item.kind === "text") {
+        group("גודל:",
+          button("קטן", "כמו \"may mina .\" ושם הפרויקט", () => change(it => { it.size = "small"; }), item.size === "small" ? "is-on" : ""),
+          button("גדול", "כמו הטקסט ליד התמונה הגדולה", () => change(it => { it.size = "large"; }), item.size === "large" ? "is-on" : ""));
+        group("",
+          button("↑ שורה למעלה", "הטקסט עולה לשורה שמעליו, למקום הפנוי הכי קרוב", () => moveUpRow(selected)),
+          button("↵ שורה חדשה", "הטקסט (ומה שאחריו) יורד לשורה מתחת לכל מה שלפניו", () => change(it => { it.newRow = !it.newRow; }), item.newRow ? "is-on" : ""),
+          button("‹ קודם", "מקום אחד קודם", () => move(selected, selected - 1)),
+          button("הבא ›", "מקום אחד הבא", () => move(selected, selected + 2)),
+          button("הסרה", "להסיר את הטקסט מהגריד", () => remove(selected)),
+          button("✕", "סגירה", () => { selected = -1; render(); }));
+        return;
+      }
       group("כיוון:",
         button("שוכב 5:4", "", () => change(it => { it.shape = "land"; }), item.shape === "land" ? "is-on" : ""),
         button("עומד 4:5", "", () => change(it => { it.shape = "port"; }), item.shape === "port" ? "is-on" : ""),
@@ -904,7 +1028,7 @@
     }
 
     function remove(index) {
-      if (!confirm("להסיר את התמונה הזאת מהגריד? (הקובץ עצמו לא נמחק)")) return;
+      if (!confirm(items[index].kind === "text" ? "להסיר את הטקסט הזה מהגריד?" : "להסיר את התמונה הזאת מהגריד? (הקובץ עצמו לא נמחק)")) return;
       items.splice(index, 1);
       selected = -1;
       changedLayout();
@@ -935,6 +1059,16 @@
       section.lastElementChild.scrollIntoView({ block: "center", behavior: "smooth" });
     }
 
+    // טקסט חדש בסוף הגריד, קטן או גדול
+    function addText(size) {
+      items.push({ kind: "text", shape: "text", tag: "p", attrs: [], text: "", size, span: size === "large" ? 4 : 2, newRow: false, ratio: 0, dx: 0, dy: 0, zoom: 1, blob: null });
+      selected = items.length - 1;
+      changedLayout();
+      render();
+      section.lastElementChild.scrollIntoView({ block: "center", behavior: "smooth" });
+      say("כתבי את הטקסט בריבוע הצהוב. בפס למטה: כמה טורים, קטן או גדול");
+    }
+
     async function uploadFiles(report) {
       const waiting = items.filter(item => item.blob);
       for (let i = 0; i < waiting.length; i++) {
@@ -950,7 +1084,11 @@
       // (גם כשיש עוד הגדרות אחרי ה-class, כמו בסידור הישן של Hevel)
       const SECTION = /<section class="project-images(?! project-feed)[^"]*"[^>]*>[\s\S]*?<\/section>/;
       if (!SECTION.test(html)) throw new Error("לא מצאתי את הגריד בעמוד");
-      const lines = items.map(function (item) {
+      const lines = items.filter(item => item.kind !== "text" || item.text.trim()).map(function (item) {
+        if (item.kind === "text") {
+          const textHtml = item.text.trim().split("\n").map(escapeText).join("<br>");
+          return `      <figure class="tile" data-span="${item.span}" data-shape="text" data-size="${item.size}"${item.newRow ? ' data-break="1"' : ""} style="--span: ${item.span}"><p class="project-text project-text--${item.size}">${textHtml}</p></figure>`;
+        }
         const style = mediaStyle(item);
         const media = `<${item.tag} class="project-images__image"${attrsHtml(item.attrs)}${style ? ` style="${style}"` : ""}>${item.tag === "video" ? "</video>" : ""}`;
         const orig = item.shape === "orig" ? round(boxRatioOf(item)) : 0;
@@ -966,7 +1104,7 @@
       else if (selected >= 0) { selected = -1; render(); }
     });
     render();
-    return { add, uploadFiles, writePage };
+    return { add, addText, uploadFiles, writePage };
   }
 
   // ===================== עמוד סושיאל: הפיד =====================
@@ -1273,6 +1411,18 @@
     pageButtons = buttonsEditor();
     editor = isFeed ? feedEditor(source) : gridEditor(source);
     addButton.addEventListener("click", () => editor.add());
+    // בעמוד עם גריד: גם הוספת טקסט, קטן או גדול
+    if (editor.addText) {
+      const smallText = document.createElement("button");
+      smallText.type = "button";
+      smallText.className = "edit-add edit-add--text";
+      smallText.textContent = "+ טקסט קטן";
+      smallText.addEventListener("click", () => editor.addText("small"));
+      const largeText = smallText.cloneNode(true);
+      largeText.textContent = "+ טקסט גדול";
+      largeText.addEventListener("click", () => editor.addText("large"));
+      addButton.after(smallText, largeText);
+    }
     if (!readToken()) say("אין מפתח GitHub בדפדפן הזה: אפשר לנסות, אבל כדי לשמור צריך לשמור מפתח בעמוד הניהול.");
   });
 })();
