@@ -2936,10 +2936,18 @@ body:has(.site-footer:not(.site-footer--end)) {
 
   /* עמוד פרויקט רגיל: במקום "works" כתוב שם הפרויקט, ולידו התחום באפור.
      השורות של השם והתחום מתחת לתפריט כבר לא צריכות להופיע */
+  /* השם משמאל, והתחום (או הקטגוריה) באפור בצד ימין, מתחת ל-info, על אותו קו כמו השם */
   .has-project-row .home-menu__project {
-    display: block;
+    display: flex;
     flex: 1;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
     min-width: 0;
+  }
+
+  .home-menu__project-field {
+    text-align: right;
   }
 
   .has-project-row .home-menu .home-menu__label,
