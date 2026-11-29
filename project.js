@@ -281,6 +281,52 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
   };
 }
 
+// ===== זום בשתי אצבעות על דימוי פתוח (טלפון) =====
+// רק הדימוי גדל (עד פי 5), לא כל האתר. כשהוא מוגדל, אצבע אחת מזיזה אותו.
+// מקטינים חזרה עד הסוף = הוא חוזר למקום. בדימוי הבא (או בסגירה) הזום מתאפס
+function enablePinch(viewer, getTarget) {
+  let scale = 1, x = 0, y = 0, start = null, usedTwoFingers = false;
+  const apply = () => { getTarget().style.transform = scale === 1 ? "" : `translate(${x}px, ${y}px) scale(${scale})`; };
+  const distance = touches => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+  const middle = touches => ({ x: (touches[0].clientX + touches[1].clientX) / 2, y: (touches[0].clientY + touches[1].clientY) / 2 });
+
+  viewer.addEventListener("touchstart", function (event) {
+    if (event.touches.length === 2) {
+      usedTwoFingers = true;
+      start = { d: distance(event.touches), s: scale, m: middle(event.touches), x, y };
+      getTarget().classList.add("is-pinching");
+    } else if (event.touches.length === 1) {
+      usedTwoFingers = false;
+      start = scale > 1 ? { px: event.touches[0].clientX, py: event.touches[0].clientY, x, y } : null;
+    }
+  }, { passive: true });
+  viewer.addEventListener("touchmove", function (event) {
+    if (!start) return;
+    event.preventDefault();
+    if (event.touches.length === 2 && start.d) {
+      const m = middle(event.touches);
+      scale = Math.min(5, Math.max(1, start.s * distance(event.touches) / start.d));
+      x = start.x + (m.x - start.m.x);
+      y = start.y + (m.y - start.m.y);
+    } else if (event.touches.length === 1 && start.px !== undefined) {
+      x = start.x + (event.touches[0].clientX - start.px);
+      y = start.y + (event.touches[0].clientY - start.py);
+    }
+    apply();
+  }, { passive: false });
+  viewer.addEventListener("touchend", function (event) {
+    if (event.touches.length) return;
+    start = null;
+    getTarget().classList.remove("is-pinching");
+    if (scale < 1.05) { scale = 1; x = 0; y = 0; apply(); }
+  });
+  viewer.addEventListener("gesturestart", event => event.preventDefault()); // אייפון: לא להגדיל את כל העמוד
+  return {
+    reset() { scale = 1; x = 0; y = 0; apply(); },
+    busy: () => scale > 1 || usedTwoFingers, // אז החלקה ונגיעה לא מעבירות דימוי
+  };
+}
+
 // ===== לחיצה על דימוי: הוא נפתח בגדול על כל המסך =====
 // הדימוי נפתח בדיוק עם החיתוך שיש לו בעמוד (אותה צורה, אותו זום ואותה הטיה),
 // רק גדול, על רקע שחור. כשהוא פתוח מדפדפים בין כל הדימויים של העמוד:
@@ -311,6 +357,7 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
     viewerImage.src = img.tagName === "VIDEO" ? img.poster : (img.currentSrc || img.src); // סרטון: תמונת הפתיחה שלו
     viewerImage.style.cssText = img.style.cssText;                // אותו חיתוך, זום והטיה (--dx, --dy, --rot, --zoom)
     setCount(currentIndex, images.length);
+    pinch.reset();
     viewer.classList.add("is-open");
   }
 
@@ -324,6 +371,7 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
     open(images[(currentIndex + direction + images.length) % images.length]);
   }
   const setCount = addViewerControls(viewer, () => step(-1), () => step(1), close);
+  const pinch = enablePinch(viewer, () => viewerBox);
 
   projectPage.querySelectorAll(".project-intro__image, .project-images__image").forEach(function (img) {
     if (img.closest(".project-feed")) return; // בפיד לחיצה פותחת את הפוסט (ראו למטה)
@@ -353,6 +401,7 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
   viewer.addEventListener("click", function (event) {
     if (swiped) { swiped = false; return; }
     if (!event.target.closest(".image-viewer__box")) { close(); return; }
+    if (pinch.busy()) return; // מוגדל: נגיעה לא מעבירה דימוי
     step(event.clientX < window.innerWidth / 2 ? -1 : 1);
   });
   document.addEventListener("keydown", function (event) {
@@ -368,6 +417,7 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
     if (touchX === null) return;
     const dx = event.changedTouches[0].clientX - touchX;
     touchX = null;
+    if (pinch.busy()) return; // בזמן זום: אצבע אחת מזיזה את הדימוי, לא מעבירה
     if (Math.abs(dx) > 40) { swiped = true; step(dx < 0 ? 1 : -1); setTimeout(() => { swiped = false; }, 400); }
   });
   window.addEventListener("wheel", close, { passive: true });
@@ -488,6 +538,7 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
   const setRatio = ratio => post.style.setProperty("--post-ratio", ratio || POST_RATIO);
 
   function open(figure) {
+    pinch.reset();
     const media = figure.querySelector(".project-images__image");
     const carousel = (figure.dataset.carousel || "").split(",").map(s => s.trim()).filter(Boolean);
     const videoSrc = figure.dataset.video || (media.tagName === "VIDEO" ? media.getAttribute("src") : "");
@@ -581,6 +632,7 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
     setCount(currentPost, posts.length);
   }
   const setCount = addViewerControls(viewer, () => stepPost(-1), () => stepPost(1), close);
+  const pinch = enablePinch(viewer, () => post);
 
   viewer.addEventListener("click", function (event) {
     if (swiped) { swiped = false; return; }
@@ -588,6 +640,7 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
     if (viewer.dataset.kind === "video" && video) {
       if (video.paused) video.play().catch(function () {}); else video.pause();
     } else if (viewer.dataset.kind === "carousel") {
+      if (pinch.busy()) return;
       const box = post.getBoundingClientRect();
       step(event.clientX < box.left + box.width / 2 ? -1 : 1);
     } else close();
@@ -604,6 +657,7 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
     if (touchX === null) return;
     const dx = event.changedTouches[0].clientX - touchX;
     touchX = null;
+    if (pinch.busy()) return;
     if (Math.abs(dx) > 40 && slides.length) { swiped = true; step(dx < 0 ? 1 : -1); setTimeout(() => { swiped = false; }, 400); }
   });
   window.addEventListener("wheel", close, { passive: true });
@@ -721,7 +775,7 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
   const description = realPage.querySelector(".project-intro__description");
   const intro = realPage.querySelector(".project-intro");
   if (!buttons.length || !description || !intro) return;
-  const phone = window.matchMedia("(max-width: 700px)");
+  const phone = window.matchMedia("(max-width: 700px), (hover: none) and (max-height: 500px)");
   function place() {
     let after = phone.matches ? description : intro;
     buttons.forEach(function (button) { after.after(button); after = button; });
@@ -774,7 +828,7 @@ const MOBILE_SWIPE = {
   swipe.querySelector(".viewer-arrow--next").addEventListener("click", () => go(1));
   track.addEventListener("scroll", showCount, { passive: true });
 
-  const phone = window.matchMedia("(max-width: 700px)");
+  const phone = window.matchMedia("(max-width: 700px), (hover: none) and (max-height: 500px)");
   function place() {
     if (phone.matches) {
       tiles.forEach(function (tile) {
