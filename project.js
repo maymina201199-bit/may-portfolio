@@ -35,6 +35,8 @@ if (EDIT_MODE) {
   });
   document.body.appendChild(entry);
   document.body.classList.add("is-entering");
+  // פסים בצבע אחיד בקצוות של דימוי (למשל שוליים לבנים של כרטיס): חותכים אותם, כדי שכל ריבוע יהיה מלא
+  entry.querySelectorAll(".pw__image").forEach(trimBorders);
 
   // כמה זמן עד שהדימוי האחרון סיים לעלות (המספרים מ-styles.css), ועוד רגע של עצירה
   const style = getComputedStyle(document.documentElement);
@@ -254,6 +256,46 @@ if (page) {
   window.addEventListener("resize", updateMinimap);
   window.addEventListener("load", updateMinimap); // אחרי שכל הדימויים נטענו, העמוד באורך הסופי
   updateMinimap();
+}
+
+// ===== חיתוך פסים אחידים בקצוות של דימוי (לבן, שחור או כל צבע אחיד) =====
+// בודקים כל צד: כל עוד השורה / העמודה כמעט כולה באותו צבע כמו הפינה, היא פס ולא חלק מהתמונה.
+// חותכים עד 15% מכל צד לכל היותר, ומחליפים את הדימוי בגרסה החתוכה
+function trimBorders(img) {
+  function trim() {
+    const w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h) return;
+    const scale = Math.min(1, 300 / Math.max(w, h)); // בודקים על גרסה קטנה (מהיר)
+    const sw = Math.max(1, Math.round(w * scale)), sh = Math.max(1, Math.round(h * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = sw; canvas.height = sh;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, sw, sh);
+    let data;
+    try { data = ctx.getImageData(0, 0, sw, sh).data; } catch (e) { return; }
+    const px = (x, y) => { const i = (y * sw + x) * 4; return [data[i], data[i + 1], data[i + 2]]; };
+    const corner = px(0, 0);
+    const near = c => Math.abs(c[0] - corner[0]) + Math.abs(c[1] - corner[1]) + Math.abs(c[2] - corner[2]) < 60;
+    const rowIsBorder = y => { let n = 0; for (let x = 0; x < sw; x++) if (near(px(x, y))) n++; return n > sw * 0.9; };
+    const colIsBorder = x => { let n = 0; for (let y = 0; y < sh; y++) if (near(px(x, y))) n++; return n > sh * 0.9; };
+    const maxX = Math.floor(sw * 0.15), maxY = Math.floor(sh * 0.15);
+    let left = 0, right = 0, top = 0, bottom = 0;
+    while (left < maxX && colIsBorder(left)) left++;
+    while (right < maxX && colIsBorder(sw - 1 - right)) right++;
+    while (top < maxY && rowIsBorder(top)) top++;
+    while (bottom < maxY && rowIsBorder(sh - 1 - bottom)) bottom++;
+    if (left + right + top + bottom === 0) return;
+    // חותכים מהתמונה המלאה (באיכות מלאה), עם עוד פיקסל ליתר ביטחון
+    const pad = side => side ? side + 1 : 0; // צד שיש בו פס: עוד פיקסל ליתר ביטחון
+    const sx = pad(left) / scale, sy = pad(top) / scale;
+    const cw = w - sx - pad(right) / scale, ch = h - sy - pad(bottom) / scale;
+    if (cw < w * 0.5 || ch < h * 0.5) return;
+    const out = document.createElement("canvas");
+    out.width = Math.round(cw); out.height = Math.round(ch);
+    out.getContext("2d").drawImage(img, sx, sy, cw, ch, 0, 0, out.width, out.height);
+    img.src = out.toDataURL("image/jpeg", 0.9);
+  }
+  if (img.complete && img.naturalWidth) trim(); else img.addEventListener("load", trim, { once: true });
 }
 
 // ===== הכפתורים של דימוי פתוח (משותף לדימוי הגדול ולפיד) =====
@@ -812,7 +854,8 @@ const MOBILE_LAYOUT = {
     { tile: 4, width: "71%", natural: true }, { tile: 5, width: "76%" },
   ] },
   // 1 = הים, 3 = הבחורה עם הבקבוק (זה ליד זה, באותו גובה), 2 = האופניים (ברוחב מלא)
-  "sabra":          { blocks: [pairs({ ratio: 9 / 16 }, 1, 3), { tile: 2, natural: true }, swipe(4, 5, 6), pairs(range(7, 14))] },
+  // (7 = האיור עם הצבעים: לא מופיע בטלפון)
+  "sabra":          { blocks: [pairs({ ratio: 9 / 16 }, 1, 3), { tile: 2, natural: true }, swipe(4, 5, 6), pairs(range(8, 14))] },
 };
 
 (function () {
