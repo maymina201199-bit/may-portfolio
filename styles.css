@@ -20,7 +20,7 @@
   --contact-drop: 0.18em; /* כמה פרטי הקשר יורדים כדי לשבת על הקו של הדימויים */
   --counter-size: 18px; /* המספור 01 | 02 | 03 על דימוי פתוח */
   --project-name-size: 15px; /* השמות של הפרויקטים מתחת לדימויים */
-  --space-titles-top: 15px;  /* בין הדימויים לשמות (בפיגמה: הדימוי נגמר ב-899, השם ב-914) */
+  --space-titles-top: 10px;  /* בין הדימויים לשמות (בפיגמה 15px, קירבנו קצת לדימוי) */
   --home-titles-height: 54px; /* מהדימויים של שורה אחת עד הדימויים של השורה הבאה (899 עד 953 בפיגמה) */
   --process-link-size: 14px; /* העיגול שמוביל לעמוד התהליך */
   /* עמוד פרויקט: בפיגמה הוא בנוי לפי "may mina ." בגודל 18px, ובאתר "may mina ." בגודל 15px.
@@ -101,6 +101,13 @@
 }
 
 /* Compadre Narrow: נטען מתיקיית fonts של הפרויקט */
+/* אותו פונט במשקל דק (Thin), לכותרות המשנה בעמוד הבית */
+@font-face {
+  font-family: "Polymath Display";
+  src: url("fonts/PolymathDispDemo-Thin.otf") format("opentype");
+  font-weight: 100;
+}
+
 @font-face {
   font-family: "Compadre Narrow";
   src: url("fonts/Compadre-Demo-Narrow.otf") format("opentype");
@@ -346,24 +353,31 @@ body {
    (בעמודה השלישית: בדיוק מתחת למספר הטלפון).
    העמודה (1, 2 או 3) נקבעת ב-JavaScript, כי היא משתנה כשמסננים לפי קטגוריה */
 @media (min-width: 701px) {
-  .home-gallery__item[data-column="1"] :is(.home-gallery__name, .home-gallery__subtitle) { padding-left: var(--space-home-edge); }
-  .home-gallery__item[data-column="2"] :is(.home-gallery__name, .home-gallery__subtitle),
-  .home-gallery__item[data-column="3"] :is(.home-gallery__name, .home-gallery__subtitle) { padding-left: 0; }
+  .home-gallery__item[data-column="1"] .home-gallery__name { padding-left: var(--space-home-edge); }
+  .home-gallery__item[data-column="2"] .home-gallery__name,
+  .home-gallery__item[data-column="3"] .home-gallery__name { padding-left: 0; }
 }
 
-/* שם עם כותרת משנה (פיגמה: השם 18px, ומתחתיו התחום, 22px מתחת לשם).
-   השם ומתחתיו כותרת המשנה תופסים יחד את אותו גובה כמו שם לבד, כך שהשורות לא זזות */
-.home-gallery__name:has(+ .home-gallery__subtitle) {
-  height: auto;
-  line-height: calc(22px * var(--project-scale));
+/* כותרת משנה (התחום של הפרויקט): באותה שורה כמו השם, קצת אחריו,
+   באותו גודל אבל בפונט הדק (Thin), כמו בפיגמה. אם אין מקום היא יורדת לשורה הבאה */
+.home-gallery__item {
+  display: flex;
+  flex-wrap: wrap;
 }
 
-.home-gallery__subtitle {
+.home-gallery__media {
+  flex: 0 0 100%;
+}
+
+.home-gallery__item .home-gallery__subtitle {
+  flex: 1;
   box-sizing: border-box;
-  height: calc(var(--home-titles-height) - var(--space-titles-top) - 22px * var(--project-scale));
-  margin: 0;
-  font-size: calc(13px * var(--project-scale)); /* 30% יותר גדול מהפיגמה (10px) */
-  line-height: normal;
+  height: var(--home-titles-height);
+  margin: 0 0 0 0.58em; /* הרווח בפיגמה בין השם לכותרת המשנה */
+  padding-top: var(--space-titles-top);
+  padding-left: 0;
+  font-size: var(--project-name-size);
+  font-weight: 100;
 }
 
 /* רק הדימוי מוביל לפרויקט (והסמן עם החץ מופיע רק עליו).
@@ -628,14 +642,10 @@ body {
     padding: 15px var(--space-page) 32px;
   }
 
-  /* בטלפון: כותרת המשנה מתחת לשם, והרווח הגדול אחריה */
-  .home-gallery__item .home-gallery__name:has(+ .home-gallery__subtitle) {
-    padding-bottom: 0;
-  }
-
-  .home-gallery__subtitle {
+  /* בטלפון: כותרת המשנה ליד השם, עם אותם רווחים */
+  .home-gallery__item .home-gallery__subtitle {
     height: auto;
-    padding: 0 var(--space-page) 32px;
+    padding: 15px var(--space-page) 32px 0;
   }
 }
 
@@ -669,7 +679,7 @@ body {
   cursor: pointer;
 }
 
-/* המתג שמדליק ומכבה את המפה (142 על 46 בפיגמה): מסגרת לבנה דקה על רקע שחור,
+/* המתג שמדליק ומכבה את המפה (142 על 46 בפיגמה): מסגרת לבנה דקה וחלולה,
    ובתוכה ריבוע לבן (68 על 40). דולק: הריבוע מימין. כבוי: הריבוע זז שמאלה והכול אפור.
    ברוחב של המסגרת של המפה, ממש מתחתיה */
 .minimap-toggle,
@@ -689,8 +699,10 @@ body {
   pointer-events: none;
   padding: 0;
   border: var(--line-width) solid var(--color-home-text);
-  /* רקע שחור מלא: המתג והריבוע הלבן שבתוכו נראים תמיד אותו דבר, על כל דימוי (אף פעם לא שקופים) */
-  background-color: var(--color-home-background);
+  /* המלבן חלול (רואים דרכו), והריבוע שבתוכו מלא ואף פעם לא שקוף.
+     קו כהה דק סביב הקווים הלבנים, כמו במסגרת של המפה, כדי שיראו אותם גם על דימוי לבן */
+  background-color: transparent;
+  box-shadow: 0 0 0 var(--line-width) rgba(0, 0, 0, 0.35), inset 0 0 0 var(--line-width) rgba(0, 0, 0, 0.35);
   cursor: pointer;
   transition: border-color 200ms ease, opacity 300ms ease;
 }
@@ -710,6 +722,7 @@ body {
   width: calc(68px * var(--toggle-scale));
   height: calc(40px * var(--toggle-scale));
   background-color: var(--color-home-text);
+  box-shadow: 0 0 0 var(--line-width) rgba(0, 0, 0, 0.35);
   transition: transform 200ms ease, background-color 200ms ease;
 }
 
