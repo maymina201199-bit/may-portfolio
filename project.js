@@ -93,6 +93,49 @@ const page = document.querySelector(".project-page");
 // הסדר של עמודי הפרויקטים, כמו בגריד בעמוד הבית. "Next project" מוביל לבא אחריו
 const PROJECT_ORDER = ["manyone", "modern-warfare", "hevel", "eat-and-drink", "sabra", "sela", "1984-2025", "poster-1", "vc-bezalel", "poster-3", "portrait", "poster-2", "lifta"];
 
+// ===== לאן מוביל "Next project" (בפוטר ומתחת למפה) =====
+// לפרויקט הבא לפי הסדר בגריד של עמוד הבית.
+// אם נכנסו לעמוד מתוך קטגוריה בעמוד הבית (בכתובת יש ?category=...), מוביל לפרויקט הבא
+// באותה קטגוריה. אם זה היה האחרון בקטגוריה, ממשיכים לפי הסדר הרגיל.
+function setupNextProject() {
+  const current = location.pathname.split("/").pop().replace(".html", "");
+  const category = new URLSearchParams(location.search).get("category");
+  // אותו מספר גרסה כמו בקישור ל-project.js, כדי שהדפדפן יטען את העמוד הבא בגרסה החדשה
+  const versionMatch = (document.querySelector('script[src*="project.js"]') || {}).src?.match(/v=([^&]+)/);
+  const version = versionMatch ? versionMatch[1] : "";
+
+  // projects: רשימה של { slug, categories } לפי הסדר בעמוד הבית
+  function pointLinks(projects) {
+    const index = projects.findIndex(p => p.slug === current);
+    let next = null, keepCategory = false;
+    if (category) {
+      next = projects.slice(index + 1).find(p => p.categories.includes(category));
+      keepCategory = !!next;
+    }
+    if (!next) next = projects[(index + 1) % projects.length];
+    if (!next) return;
+    const params = new URLSearchParams();
+    if (version) params.set("v", version);
+    if (keepCategory) params.set("category", category);
+    const href = next.slug + ".html" + (params.toString() ? "?" + params : "");
+    document.querySelectorAll(".next-project, .site-footer__next").forEach(link => { link.href = href; });
+  }
+
+  // קודם לפי הרשימה שבקוד, ואז לפי עמוד הבית עצמו (שם הסדר והקטגוריות הכי עדכניים)
+  pointLinks(PROJECT_ORDER.map(slug => ({ slug, categories: [] })));
+  fetch("./" + (version ? "?v=" + version : ""))
+    .then(response => response.text())
+    .then(function (html) {
+      const home = new DOMParser().parseFromString(html, "text/html");
+      const projects = [...home.querySelectorAll(".home-gallery__item")].map(item => ({
+        slug: (item.getAttribute("href") || "").split(/[?#]/)[0].replace(".html", ""),
+        categories: (item.dataset.categories || "").split(" ").filter(Boolean),
+      })).filter(p => p.slug);
+      if (projects.length) pointLinks(projects);
+    })
+    .catch(function () {});
+}
+
 if (page) {
   // בונים את המפה: עותק מוקטן של כל התוכן של העמוד
   const minimap = document.createElement("div");
@@ -118,14 +161,9 @@ if (page) {
   minimap.appendChild(content);
   minimap.appendChild(frame);
 
-  // הכפתור "Next project" מתחת למפה
-  const current = location.pathname.split("/").pop().replace(".html", "");
-  const next = PROJECT_ORDER[(PROJECT_ORDER.indexOf(current) + 1) % PROJECT_ORDER.length];
+  // הכפתור "Next project" מתחת למפה (לאן הוא מוביל: ראו setupNextProject למטה)
   const nextLink = document.createElement("a");
   nextLink.className = "next-project";
-  // אותו מספר גרסה כמו בקישור ל-project.js, כדי שהדפדפן יטען את העמוד הבא בגרסה החדשה
-  const versionMatch = (document.querySelector('script[src*="project.js"]') || {}).src?.match(/v=([^&]+)/);
-  nextLink.href = next + ".html" + (versionMatch ? "?v=" + versionMatch[1] : "");
   nextLink.textContent = "Next project";
 
   // המפה והכפתור יחד, בפינה הימנית התחתונה.
@@ -139,6 +177,7 @@ if (page) {
   dock.appendChild(nextSpace);
   document.body.appendChild(dock);
   document.body.appendChild(nextLink);
+  setupNextProject();
 
   // אחרי כמה פיקסלים של גלילה המפה מופיעה
   const SHOW_AFTER_SCROLL = 10;
