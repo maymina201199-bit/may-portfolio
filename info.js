@@ -1,31 +1,61 @@
-// ===== חלון המידע (info) =====
+// ===== חלון המידע (info) והחץ של הקטגוריות בטלפון =====
 // לחיצה על "info" פותחת את החלון מימין. (Close), מקש Esc או לחיצה מחוץ לחלון סוגרים אותו.
+// התוכן של החלון כתוב רק בעמוד הבית (index.html). בעמודים אחרים לוקחים אותו משם.
 (function () {
-  const panel = document.getElementById("info-panel");
+  // ----- החץ בטלפון: פותח וסוגר את רשימת הקטגוריות, ובחירה בקטגוריה סוגרת אותה -----
+  const menu = document.querySelector(".home-menu");
+  const menuToggle = document.querySelector(".home-menu__toggle");
+  if (menu && menuToggle) {
+    const setMenuOpen = open => {
+      menu.classList.toggle("is-open", open);
+      menuToggle.setAttribute("aria-expanded", String(open));
+    };
+    menuToggle.addEventListener("click", () => setMenuOpen(!menu.classList.contains("is-open")));
+    menu.querySelectorAll(".home-menu__list button, .home-menu__label").forEach(b => b.addEventListener("click", () => setMenuOpen(false)));
+  }
+
+  // ----- חלון המידע -----
   const openButton = document.querySelector(".info-open");
-  if (!panel || !openButton) return;
+  if (!openButton) return;
+  const existing = document.getElementById("info-panel");
+  if (existing) { setup(existing); return; }
 
-  function openPanel() {
-    panel.hidden = false;
-    panel.scrollTop = 0;
-    openButton.setAttribute("aria-expanded", "true");
-  }
-  function closePanel() {
-    panel.hidden = true;
-    openButton.setAttribute("aria-expanded", "false");
-  }
+  // בעמוד פרויקט: מביאים את החלון מעמוד הבית (באותה גרסה כמו קובץ ה-JavaScript הזה)
+  const version = ((document.querySelector('script[src*="info.js"]') || {}).src || "").match(/v=([^&]+)/);
+  fetch("./" + (version ? "?v=" + version[1] : ""))
+    .then(response => response.text())
+    .then(function (html) {
+      const home = new DOMParser().parseFromString(html, "text/html");
+      const panel = home.getElementById("info-panel");
+      if (!panel) return;
+      document.body.appendChild(document.importNode(panel, true));
+      setup(document.getElementById("info-panel"));
+    })
+    .catch(function () {});
 
-  openButton.addEventListener("click", function (event) {
-    event.stopPropagation();
-    if (panel.hidden) openPanel(); else closePanel();
-  });
-  panel.querySelectorAll(".info-close").forEach(button => button.addEventListener("click", closePanel));
-  document.addEventListener("keydown", event => { if (event.key === "Escape" && !panel.hidden) closePanel(); });
-  // לחיצה מחוץ לחלון סוגרת אותו (ולא פותחת את מה שמתחת)
-  document.addEventListener("click", function (event) {
-    if (panel.hidden || panel.contains(event.target)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    closePanel();
-  }, true);
+  function setup(panel) {
+    function openPanel() {
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      openButton.setAttribute("aria-expanded", "true");
+    }
+    function closePanel() {
+      panel.hidden = true;
+      openButton.setAttribute("aria-expanded", "false");
+    }
+
+    openButton.addEventListener("click", function (event) {
+      event.stopPropagation();
+      if (panel.hidden) openPanel(); else closePanel();
+    });
+    panel.querySelectorAll(".info-close").forEach(button => button.addEventListener("click", closePanel));
+    document.addEventListener("keydown", event => { if (event.key === "Escape" && !panel.hidden) closePanel(); });
+    // לחיצה מחוץ לחלון סוגרת אותו (ולא פותחת את מה שמתחת)
+    document.addEventListener("click", function (event) {
+      if (panel.hidden || panel.contains(event.target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closePanel();
+    }, true);
+  }
 })();

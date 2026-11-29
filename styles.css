@@ -2873,3 +2873,35 @@ body:has(.site-footer:not(.site-footer--end)) {
     row-gap: 1lh;
   }
 }
+
+/* ===== טלפון: הראש של עמודי הפרויקטים זהה לעמוד הבית =====
+   "may mina ." ו-info, קו דק, ו-"works" עם החץ של הקטגוריות. בלי המייל והטלפון */
+.info-open--phone {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .info-open--phone {
+    display: block;
+  }
+
+  .project-menu ~ .project-contact,
+  .home-header .project-contact {
+    display: none;
+  }
+}
+
+/* טלפון: כפתור שעבר אל מתחת לטקסט (project.js), ברוחב של התוכן שלו */
+@media (max-width: 700px) {
+  .project-intro > .page-button {
+    justify-self: start;
+    margin-top: 0;
+  }
+}
+
+/* טלפון, עמודי הסושיאל: הטקסט עולה קרוב יותר לשם הפרויקט */
+@media (max-width: 700px) {
+  .project-page:has(.project-intro--stats) {
+    margin-top: 6px;
+  }
+}

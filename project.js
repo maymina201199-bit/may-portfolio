@@ -670,3 +670,23 @@ if (page) {
   }, { rootMargin: "300px 0px" }); // מתחילים לטעון קצת לפני שהסרטון נכנס למסך
   videos.forEach(video => observer.observe(video));
 })();
+
+// ===== בטלפון: הכפתורים של העמוד (כמו "explore the IG page") מיד אחרי הטקסט =====
+// במחשב הם יושבים במקום חופשי בעמוד. בטלפון מעבירים אותם אל מתחת לטקסט, ובחזרה כשהמסך מתרחב
+(function () {
+  if (typeof EDIT_MODE !== "undefined" && EDIT_MODE) return;
+  // העמוד האמיתי (הראשון), לא העותק שבתוך המפה הקטנה
+  const realPage = document.querySelector(".project-page");
+  if (!realPage) return;
+  const buttons = [...realPage.querySelectorAll(":scope > .page-button")];
+  const description = realPage.querySelector(".project-intro__description");
+  const intro = realPage.querySelector(".project-intro");
+  if (!buttons.length || !description || !intro) return;
+  const phone = window.matchMedia("(max-width: 700px)");
+  function place() {
+    let after = phone.matches ? description : intro;
+    buttons.forEach(function (button) { after.after(button); after = button; });
+  }
+  place();
+  phone.addEventListener("change", place);
+})();

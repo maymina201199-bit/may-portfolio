@@ -102,6 +102,9 @@
     const baseFS = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--home-text-size")) || 15; // כמו "manyone TLV"
     const wide = cw >= 500; // במחשב: המספרים מימין לגרף. בטלפון: מתחת
     const l = { cw, wide };
+    // הכותרת של הגרף (INSTAGRAM / 3 MONTHS) והחודשים מתחתיו: בדיוק בגודל של "manyone TLV"
+    const projectTitle = document.querySelector(".project-meta--title");
+    l.TS = projectTitle ? parseFloat(getComputedStyle(projectTitle).fontSize) : baseFS;
     ctx.textAlign = "left"; // המדידות של הטקסט למטה מניחות יישור לשמאל
 
     if (wide) {
@@ -124,7 +127,7 @@
         const top = cv.getBoundingClientRect().top - (parseFloat(cv.style.marginTop) || 0); // ראש ה-canvas בלי ההזזה
         if (box) l.yB = box.top + ctx.measureText("M").fontBoundingBoxAscent - top;
       }
-      l.T = Math.ceil(Math.max(0, -l.yB) + FS * 1.2); // מקום מעל INSTAGRAM
+      l.T = Math.ceil(Math.max(0, -l.yB) + l.TS * 1.2); // מקום מעל INSTAGRAM
       l.GY0 = 66 * u; l.GY1 = 338 * u; l.monthsY = 367 * u;
       l.NX0 = phone ? phone.getBoundingClientRect().left - left : 473 * u;
       l.NX1 = 696 * u;
@@ -136,13 +139,13 @@
       l.heroY = 39 * u; l.labelY = 63 * u;
       l.rowsTop = 76 * u; l.rowH = 41.8 * u; l.rowText = 25 * u;
       l.heroCap = 58 * u; // גובה הספרות של 68.7K
-      l.H = l.monthsY + FS * 0.5;
+      l.H = l.monthsY + l.TS * 0.5;
     } else {
       const FS = baseFS;
       l.FS = FS; l.T = 0;
       l.X0 = 0; l.X1 = cw;
-      l.yB = FS;
-      l.GY0 = l.yB + 70; l.GY1 = l.GY0 + cw * 0.62; l.monthsY = l.GY1 + 16 + FS;
+      l.yB = l.TS;
+      l.GY0 = l.yB + 70; l.GY1 = l.GY0 + cw * 0.62; l.monthsY = l.GY1 + 16 + l.TS;
       l.NX0 = 0; l.NX1 = cw;
       l.heroCap = cw * 0.14;
       l.heroY = l.monthsY + 48 + l.heroCap;
@@ -169,7 +172,7 @@
         const heroShift = heroTop - capTop;
         l.heroY -= heroShift; l.labelY -= heroShift; l.rowsTop -= heroShift;
         if (!TITLE_LEFT && !TITLE_RIGHT) l.T = 0; // בלי כותרת לא צריך מקום מעליה
-        l.H = Math.max(l.monthsY + l.FS * 0.5, l.rowsTop + 3 * l.rowH + 4);
+        l.H = Math.max(l.monthsY + l.TS * 0.5, l.rowsTop + 3 * l.rowH + 4);
       }
     }
 
@@ -197,8 +200,8 @@
 
     // הכותרת
     const hA = easeOut(prog(t, 0, 0.8));
-    text(TITLE_LEFT, X0, L.yB, FS, 0.85 * hA);
-    text(TITLE_RIGHT, X1, L.yB, FS, 0.55 * hA, "right");
+    text(TITLE_LEFT, X0, L.yB, L.TS, 0.85 * hA);
+    text(TITLE_RIGHT, X1, L.yB, L.TS, 0.55 * hA, "right");
 
     // קווי הרשת
     const gA = easeOut(prog(t, 0.3, 0.9));
@@ -216,7 +219,7 @@
         ctx.beginPath(); ctx.moveTo(xs, GY1); ctx.lineTo(xs, GY1 - (GY1 - GY0) * a); ctx.stroke();
         ctx.setLineDash([]);
       }
-      text(`MONTH ${m + 1}`, X0 + (X1 - X0) * (m + 0.5) / MONTHS, L.monthsY, FS, 0.5 * a, "center");
+      text(`MONTH ${m + 1}`, X0 + (X1 - X0) * (m + 0.5) / MONTHS, L.monthsY, L.TS, 0.5 * a, "center");
     }
 
     // העקומה
