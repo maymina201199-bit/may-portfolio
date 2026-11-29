@@ -128,7 +128,7 @@
   const addButton = document.createElement("button");
   addButton.type = "button";
   addButton.className = "edit-add";
-  addButton.textContent = isFeed ? "+ הוספת פוסט (תמונה או סרטון)" : "+ הוספת תמונות";
+  addButton.textContent = isFeed ? "+ הוספת פוסט (תמונה או סרטון)" : "+ הוספת תמונות או סרטונים";
   section.after(addButton);
 
   let editor, texts, introImage, chart, pageButtons;
@@ -720,6 +720,7 @@
     const attr = (item, name) => (item.attrs.find(a => a[0] === name) || [])[1];
     function previewSrc(item) {
       if (item.blob) return item.blobUrl || (item.blobUrl = URL.createObjectURL(item.blob));
+      if (item.posterBlob) return item.posterUrl || (item.posterUrl = URL.createObjectURL(item.posterBlob)); // סרטון חדש: הפריים הראשון
       return item.tag === "video" ? attr(item, "poster") : attr(item, "src");
     }
     // לא מזיזים את התמונה מעבר לקצה של הריבוע
@@ -931,7 +932,7 @@
 
     // החלפה בין תמונות: המשבצות נשארות במקום (גודל וכיוון), רק התמונות מתחלפות.
     // החיתוך של שתיהן חוזר למרכז, כי הצורה של המשבצת השתנתה
-    const IMAGE_KEYS = ["tag", "attrs", "ratio", "blob", "blobUrl"];
+    const IMAGE_KEYS = ["tag", "attrs", "ratio", "blob", "blobUrl", "videoFile", "posterBlob", "posterUrl"];
     function swapImages(a, b) {
       const first = items[a], second = items[b];
       if (first.kind === "text" || second.kind === "text") { say("אפשר להחליף רק בין תמונות. טקסט מזיזים בגרירה."); return; }
@@ -1044,13 +1045,33 @@
         render();
       } catch (error) { say(error.message); }
     }
+    // סרטון מהמחשב: הגודל שלו והפריים הראשון (כתמונת פתיחה, עד שהסרטון נטען)
+    async function videoForGrid(file) {
+      if (file.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error(`הסרטון ${file.name} גדול מ-${MAX_VIDEO_MB}MB. שלחי לי אותו ואכווץ אותו.`);
+      const probe = document.createElement("video");
+      probe.muted = true; probe.playsInline = true; probe.preload = "auto";
+      probe.src = URL.createObjectURL(file);
+      await new Promise((resolve, reject) => { probe.onloadeddata = resolve; probe.onerror = () => reject(new Error(`הדפדפן לא מצליח לפתוח את ${file.name}. נסי לשמור אותו כ-MP4.`)); });
+      const canvas = document.createElement("canvas");
+      canvas.width = probe.videoWidth; canvas.height = probe.videoHeight;
+      canvas.getContext("2d").drawImage(probe, 0, 0);
+      return { posterBlob: await canvasToJpeg(canvas, 0.9), ratio: probe.videoWidth / probe.videoHeight };
+    }
+
     async function add() {
-      const files = await pickFiles("image/*", true);
+      const files = await pickFiles("image/*,video/*", true);
       if (!files.length) return;
       for (const file of files) {
         try {
-          const { blob, ratio } = await imageForGrid(file);
-          items.push({ tag: "img", attrs: [["src", ""], ["alt", ""], ["loading", "lazy"]], span: 2, shape: ratio >= 1 ? "land" : "port", ratio, dx: 0, dy: 0, zoom: 1, blob });
+          if (file.type.startsWith("video/")) {
+            // סרטון: מתנגן בעמוד בלי סאונד, בלולאה (כמו הסרטון של Hevel)
+            const { posterBlob, ratio } = await videoForGrid(file);
+            items.push({ tag: "video", attrs: [["src", ""], ["poster", ""], ["autoplay", ""], ["muted", ""], ["loop", ""], ["playsinline", ""], ["aria-label", pageName]],
+                         span: 2, shape: ratio >= 1 ? "land" : "port", ratio, dx: 0, dy: 0, zoom: 1, videoFile: file, posterBlob });
+          } else {
+            const { blob, ratio } = await imageForGrid(file);
+            items.push({ tag: "img", attrs: [["src", ""], ["alt", ""], ["loading", "lazy"]], span: 2, shape: ratio >= 1 ? "land" : "port", ratio, dx: 0, dy: 0, zoom: 1, blob });
+          }
         } catch (error) { say(error.message); }
       }
       selected = items.length - 1;
@@ -1078,6 +1099,20 @@
         await saveFile(path, await blobToBase64(item.blob), `${pageName}: new image (from the admin page)`);
         item.attrs = item.attrs.map(([n, v]) => n === "src" ? ["src", path] : [n, v]);
         item.blob = null;
+      }
+      // סרטונים חדשים: הסרטון עצמו ותמונת הפתיחה שלו
+      const videos = items.filter(item => item.videoFile);
+      for (let i = 0; i < videos.length; i++) {
+        const item = videos[i];
+        report(`מעלה סרטון ${i + 1} מתוך ${videos.length}… זה יכול לקחת קצת זמן`);
+        const id = `${stamp()}-v${i + 1}`;
+        const ext = (item.videoFile.name.split(".").pop() || "mp4").toLowerCase();
+        const videoPath = `${folder}/${id}.${ext}`, posterPath = `${folder}/${id}-poster.jpg`;
+        await saveFile(videoPath, await blobToBase64(item.videoFile), `${pageName}: new video (from the admin page)`);
+        await saveFile(posterPath, await blobToBase64(item.posterBlob), `${pageName}: poster of the new video`);
+        item.attrs = item.attrs.map(([n, v]) => n === "src" ? ["src", videoPath] : n === "poster" ? ["poster", posterPath] : [n, v]);
+        item.videoFile = null;
+        item.posterBlob = null;
       }
     }
     function writePage(html) {
