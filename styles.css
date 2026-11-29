@@ -3077,3 +3077,41 @@ body:has(.site-footer:not(.site-footer--end)) {
 .viewer-count__slash {
   margin: 0 0.4em;
 }
+
+/* טלפון, עמודי הסושיאל: הגרף צמוד יותר לכפתור שמעליו */
+@media (max-width: 700px) {
+  .project-intro--stats {
+    row-gap: 12px;
+  }
+}
+
+/* ===== דימוי פתוח: (Close), החיצים והמספר מתהפכים לשחור על דימוי בהיר (ולבן על כהה) ===== */
+.viewer-close,
+.viewer-bar {
+  mix-blend-mode: difference;
+}
+
+/* ===== טלפון שמסובבים לרוחב (לזום על דימוי שוכב): הדימוי על כל המסך,
+   החיצים בצדדים באמצע הגובה, והמספר למטה ===== */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --viewer-pad-x: 0px;
+    --viewer-pad-y: 0px;
+  }
+
+  .viewer-bar {
+    top: calc(50% - var(--viewer-arrow-h) / 2);
+    right: var(--space-home-edge);
+    bottom: auto;
+    left: var(--space-home-edge);
+    justify-content: space-between;
+    transform: none; /* בלי transform, כדי שהמספר (fixed) ימוקם לפי המסך */
+  }
+
+  .viewer-count {
+    position: fixed;
+    bottom: var(--space-home-top);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}

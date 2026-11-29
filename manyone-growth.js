@@ -143,12 +143,14 @@
     } else {
       const FS = baseFS;
       l.FS = FS; l.T = 0;
-      l.X0 = 0; l.X1 = cw;
+      // הגרף קצת יותר צר מהעמודה, כדי שהקו, הנקודה והזוהר בסוף לא ייחתכו בצדדים
+      const inset = 8;
+      l.X0 = inset; l.X1 = cw - inset;
       // בטלפון אין כותרת מעל הגרף (התקופה כתובה ליד "total views"), אז הגרף עולה למעלה.
       // נשאר רק מקום ל-+1,614.1% שמעל הסוף של הקו
       l.noTitle = true;
       l.yB = 0;
-      l.GY0 = l.TS * 2; l.GY1 = l.GY0 + cw * 0.62; l.monthsY = l.GY1 + 16 + l.TS;
+      l.GY0 = l.TS * 1.6; l.GY1 = l.GY0 + (cw - 2 * inset) * 0.62; l.monthsY = l.GY1 + 16 + l.TS;
       l.NX0 = 0; l.NX1 = cw;
       l.heroCap = cw * 0.14;
       l.heroY = l.monthsY + 48 + l.heroCap;
