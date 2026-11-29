@@ -200,9 +200,15 @@ if (page) {
   const SHOW_AFTER_SCROLL = 10;
 
 
+  // הגובה הרגיל של המפה (מ-styles.css). בעמוד קצר המפה מתקצרת (ראו למטה)
+  let fullMapHeight = minimap.clientHeight;
+  window.addEventListener("resize", function () {
+    minimap.style.height = "";
+    fullMapHeight = minimap.clientHeight;
+  });
+
   function updateMinimap() {
     const mapWidth = content.clientWidth; // העותק צר קצת מהמסגרת (כמו בפיגמה)
-    const mapHeight = minimap.clientHeight;
     const pageBox = page.getBoundingClientRect();
     const pageTop = pageBox.top + window.scrollY;
 
@@ -214,7 +220,13 @@ if (page) {
     // המסגרת: החלק של העמוד שרואים עכשיו על המסך
     const frameTop = (window.scrollY - pageTop) * scale;
     const frameHeight = window.innerHeight * scale;
-    const contentHeight = pageBox.height * scale;
+    // עד איפה המסגרת יכולה להגיע (בסוף העמוד היא יורדת קצת מתחת לתמונות)
+    const lastFrameBottom = (document.documentElement.scrollHeight - pageTop) * scale;
+    const contentHeight = Math.max(pageBox.height * scale, lastFrameBottom);
+
+    // בעמוד קצר המפה בגובה של מה שיש בה, כדי שלא יישאר רווח ריק בינה לבין המתג
+    const mapHeight = Math.min(fullMapHeight, contentHeight);
+    minimap.style.height = mapHeight + "px";
 
     // כשהעמוד ארוך מהמפה, המפה עצמה זזה כדי שהמסגרת תישאר בתוכה
     const maxShift = Math.max(0, contentHeight - mapHeight);
