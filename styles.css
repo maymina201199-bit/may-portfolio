@@ -2422,3 +2422,137 @@ body {
 .project-intro--text-left .edit-intro-button {
   left: calc(50% + 8px);
 }
+
+/* ===== חלון המידע (info) =====
+   הכפתור "info" בשורה העליונה, במקום שבו היה הטלפון.
+   החלון נפתח מימין ותופס שליש מהמסך (שני טורים מתוך שישה), בפונט ובגודל של "may mina .".
+   בפנים: שני טורים (כותרת משמאל, פרטים מימין) וקו דק בין החלקים */
+.info-open {
+  position: absolute;
+  top: var(--space-home-top);
+  left: calc(100% * 1201 / 1440); /* במקום שבו היה הטלפון */
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-home-text);
+  font: inherit;
+  cursor: pointer;
+  transition: color 300ms ease;
+}
+
+/* כמו פרטי הקשר: כשהעכבר עליו הוא אפור */
+.info-open:hover {
+  color: var(--color-home-muted);
+}
+
+/* בעמוד הבית הטלפון במקום שבו היה המייל */
+.home-header__phone {
+  left: calc(100% * 960 / 1440);
+}
+
+.info-panel {
+  --info-line: rgba(255, 255, 255, 0.14); /* הקווים הדקים בין החלקים */
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50; /* מעל כל העמוד */
+  width: calc(100% / 3); /* שני טורים מתוך שישה (בלי פס הגלילה, כמו הגריד) */
+  overflow-y: auto;
+  padding: var(--space-home-top) var(--space-home-edge) 50px;
+  border-left: var(--line-width) solid var(--info-line);
+  background-color: var(--color-home-background);
+  color: var(--color-home-text);
+  font-family: var(--font-home);
+  font-size: var(--home-text-size);
+  line-height: 1.15;
+}
+
+.info-panel[hidden] {
+  display: none;
+}
+
+.info-panel p {
+  margin: 0;
+}
+
+.info-panel a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.info-panel a:hover,
+.info-panel .info-underline {
+  text-decoration: underline;
+}
+
+.info-panel button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* השורה העליונה: "Info" משמאל ו-(Close) מימין, וקו מתחת */
+.info-panel__top,
+.info-panel__bottom {
+  display: flex;
+  justify-content: space-between;
+}
+
+.info-panel__top {
+  padding-bottom: 0.55em;
+  border-bottom: var(--line-width) solid var(--info-line);
+}
+
+/* חלק אחד: כותרת משמאל ופרטים מימין, חצי-חצי */
+.info-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 1em 0 2.8em;
+  overflow-wrap: anywhere; /* מייל ארוך נשבר במקום לצאת מהטור */
+  border-bottom: var(--line-width) solid var(--info-line);
+}
+
+/* שורה ריקה לפני רשומה חדשה */
+.info-panel .info-gap {
+  margin-top: 1lh;
+}
+
+/* פסקה שממשיכה את הקודמת: מתחילה קצת פנימה */
+.info-indent {
+  text-indent: 1em;
+}
+
+.info-panel__bottom {
+  padding-top: 0.4em;
+}
+
+.info-muted {
+  color: var(--color-home-muted);
+}
+
+/* טלפון: החלון על כל המסך */
+@media (max-width: 700px) {
+  /* בטלפון: הטלפון בשורה העליונה ו-info מתחתיו, צמודים לימין ליד העיגול */
+  .home-header__phone,
+  .info-open {
+    left: auto;
+    right: calc(var(--space-home-edge) + 2 * var(--process-link-size) + 20px);
+    top: var(--space-home-top);
+  }
+
+  .info-open {
+    top: calc(var(--space-home-top) + 1.3em);
+  }
+
+  .info-panel {
+    width: 100%;
+    border-left: 0;
+    padding-left: var(--space-page);
+    padding-right: var(--space-page);
+  }
+}
