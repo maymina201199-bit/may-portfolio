@@ -58,16 +58,14 @@
   --pw-easing: cubic-bezier(0.22, 0.65, 0.3, 1);
   /* המפה הקטנה של העמוד והכפתור "Next project" (132 על 232 ו-115 על 24 בפיגמה, מוקטנים כמו שאר העמוד) */
   --dock-scale: 1.2; /* כל הפאנל (המפה והכפתור) גדול ב-20% מהפיגמה */
-  --minimap-width: calc(132px * var(--project-scale) * var(--dock-scale));
+  --minimap-width: calc(142px * var(--project-scale) * var(--dock-scale)); /* כמו המסגרת והמתג בפיגמה */
+  --minimap-inset: calc(9px * var(--project-scale) * var(--dock-scale)); /* המסגרת בולטת קצת מהעותק משני הצדדים */
   --minimap-height: calc(232px * var(--project-scale) * var(--dock-scale));
-  --minimap-gap: calc(15px * var(--project-scale) * var(--dock-scale));
+  --minimap-gap: calc(22px * var(--project-scale) * var(--dock-scale)); /* בין המפה למתג (פיגמה) */
   --minimap-right: var(--space-project-edge); /* מיושר לשוליים של העמוד */
   --footer-height: 34px;          /* הפוטר הקבוע בתחתית המסך */
   --minimap-bottom: calc(var(--footer-height) + 24px); /* מרחק מתחתית המסך (מעל הפוטר) */
   /* הכפתור "Next project": מסגרת דקה בלי מילוי ובלי פינות מעוגלות, 115 על 24 עם טקסט 18 (כמו בפיגמה) */
-  --next-project-width: calc(115px * var(--project-scale) * var(--dock-scale));
-  --next-project-height: calc(24px * var(--project-scale) * var(--dock-scale));
-  --next-project-size: calc(18px * var(--project-scale) * var(--dock-scale));   /* גודל הטקסט בכפתור */
   --space-counter-top: 9px;        /* המספור: מרחק מהקצה העליון של הדימוי */
   --cursor-label-gap: 10px;      /* רווח בין הסוגריים למילה ב-[ NEXT ] */
   /* עמוד התהליך (המספרים מהפריים ברוחב 1440px) */
@@ -203,11 +201,11 @@ body {
   background-color: #ff0000;
 }
 
-/* התפריט מתחיל באמצע המסך, כמו בפיגמה */
+/* התפריט מתחיל באמצע המסך, על הקו של הגריד (כמו התחום בעמודי הפרויקטים) */
 .home-menu {
   position: absolute;
   top: var(--space-home-top);
-  left: calc(100% * 729 / 1440);
+  left: calc(100% * 720 / 1440);
 }
 
 .home-menu__label {
@@ -343,11 +341,40 @@ body {
   font-size: var(--project-name-size);
 }
 
-/* כל שם זז קצת פנימה מתחילת העמודה שלו, כמו בפיגמה (29px, 16px, 3px).
+/* השמות מיושרים לקווים של הגריד, כמו הטקסטים למעלה:
+   בעמודה הראשונה ל-"may mina ." (השוליים של העמוד), ובשתי האחרות לתחילת העמודה
+   (בעמודה השלישית: בדיוק מתחת למספר הטלפון).
    העמודה (1, 2 או 3) נקבעת ב-JavaScript, כי היא משתנה כשמסננים לפי קטגוריה */
-.home-gallery__item[data-column="1"] .home-gallery__name { padding-left: calc(100% * 29 / 480); }
-.home-gallery__item[data-column="2"] .home-gallery__name { padding-left: calc(100% * 16 / 480); }
-.home-gallery__item[data-column="3"] .home-gallery__name { padding-left: calc(100% * 3 / 480); }
+@media (min-width: 701px) {
+  .home-gallery__item[data-column="1"] :is(.home-gallery__name, .home-gallery__subtitle) { padding-left: var(--space-home-edge); }
+  .home-gallery__item[data-column="2"] :is(.home-gallery__name, .home-gallery__subtitle),
+  .home-gallery__item[data-column="3"] :is(.home-gallery__name, .home-gallery__subtitle) { padding-left: 0; }
+}
+
+/* שם עם כותרת משנה (פיגמה: השם 18px, ומתחתיו התחום, 22px מתחת לשם).
+   השם ומתחתיו כותרת המשנה תופסים יחד את אותו גובה כמו שם לבד, כך שהשורות לא זזות */
+.home-gallery__name:has(+ .home-gallery__subtitle) {
+  height: auto;
+  line-height: calc(22px * var(--project-scale));
+}
+
+.home-gallery__subtitle {
+  box-sizing: border-box;
+  height: calc(var(--home-titles-height) - var(--space-titles-top) - 22px * var(--project-scale));
+  margin: 0;
+  font-size: calc(13px * var(--project-scale)); /* 30% יותר גדול מהפיגמה (10px) */
+  line-height: normal;
+}
+
+/* רק הדימוי מוביל לפרויקט (והסמן עם החץ מופיע רק עליו).
+   השם וכותרת המשנה הם טקסט רגיל: העכבר "עובר דרכם" */
+.home-gallery__item {
+  pointer-events: none;
+}
+
+.home-gallery__media {
+  pointer-events: auto;
+}
 
 /* ===== כניסה לעמוד פרויקט: 4 דימויים עולים על המסך (כמו באתר crxtianhub.com) ===== */
 /* מסך שחור מעל העמוד. 4 דימויים של הפרויקט עולים בו אחד אחרי השני, ואז הוא נעלם
@@ -600,6 +627,16 @@ body {
     height: auto;
     padding: 15px var(--space-page) 32px;
   }
+
+  /* בטלפון: כותרת המשנה מתחת לשם, והרווח הגדול אחריה */
+  .home-gallery__item .home-gallery__name:has(+ .home-gallery__subtitle) {
+    padding-bottom: 0;
+  }
+
+  .home-gallery__subtitle {
+    height: auto;
+    padding: 0 var(--space-page) 32px;
+  }
 }
 
 /* ===== מפה קטנה של העמוד (minimap), בעמודי הפרויקטים ===== */
@@ -629,58 +666,75 @@ body {
   width: var(--minimap-width);
   height: var(--minimap-height);
   overflow: hidden;
-  background-color: var(--color-home-background);
   cursor: pointer;
 }
 
-/* הכפתור: מלבן לבן מעוגל עם טקסט שחור קטן (115 על 24 בפיגמה) */
-.next-project {
+/* המתג שמדליק ומכבה את המפה (142 על 46 בפיגמה): מסגרת לבנה דקה ושקופה,
+   ובתוכה ריבוע לבן (68 על 40). דולק: הריבוע מימין. כבוי: הריבוע זז שמאלה והכול אפור.
+   ברוחב של המסגרת של המפה, ממש מתחתיה */
+.minimap-toggle,
+.minimap-toggle-space {
+  --toggle-scale: calc(var(--project-scale) * var(--dock-scale));
+  width: calc(142px * var(--toggle-scale));
+  height: calc(46px * var(--toggle-scale));
+}
+
+.minimap-toggle {
+  /* בדיוק במקום של הריבוע הריק בפאנל, מתחת למפה */
   position: fixed;
-  z-index: 5;
-  /* באמצע מתחת למפה, בדיוק במקום של הריבוע הריק בפאנל */
-  right: calc(var(--minimap-right) + (var(--minimap-width) - var(--next-project-width)) / 2);
+  right: var(--minimap-right);
   bottom: var(--minimap-bottom);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--next-project-width);
-  height: var(--next-project-height);
-  border: var(--line-width) solid var(--color-home-text);
-  color: var(--color-home-text);
+  z-index: 5;
   mix-blend-mode: difference; /* כמו הסמנים: לבן על רקע כהה, שחור על רקע בהיר */
-  font-size: var(--next-project-size);
-  text-decoration: none;
-  white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 300ms ease, background-color 200ms ease, color 200ms ease;
+  padding: 0;
+  border: var(--line-width) solid var(--color-home-text);
+  background-color: transparent;
+  cursor: pointer;
+  transition: border-color 200ms ease, opacity 300ms ease;
 }
 
 /* מופיע יחד עם המפה, כשמתחילים לגלול */
-.next-project.is-visible {
+.minimap-toggle.is-visible {
   opacity: 1;
   pointer-events: auto;
 }
 
-/* המקום של הכפתור בפאנל */
-.project-dock__next-space {
-  width: var(--next-project-width);
-  height: var(--next-project-height);
+.minimap-toggle__knob {
+  position: absolute;
+  /* אותו רווח מלמעלה, מלמטה ומהצד (בתוך הקו של המסגרת) */
+  top: 50%;
+  right: calc((46px * var(--toggle-scale) - 2 * var(--line-width) - 40px * var(--toggle-scale)) / 2);
+  margin-top: calc(-20px * var(--toggle-scale));
+  width: calc(68px * var(--toggle-scale));
+  height: calc(40px * var(--toggle-scale));
+  background-color: var(--color-home-text);
+  transition: transform 200ms ease, background-color 200ms ease;
 }
 
-/* כשהעכבר על הכפתור: לבן מלא עם טקסט שחור, כמו קודם */
-.next-project:hover {
-  background-color: var(--color-home-text);
-  color: var(--color-home-background);
-  mix-blend-mode: normal;
+/* כבוי */
+.minimap-toggle.is-off {
+  border-color: var(--color-home-muted);
+}
+
+.minimap-toggle.is-off .minimap-toggle__knob {
+  /* זז לצד השני: הרוחב שבתוך המסגרת, פחות הריבוע ופחות הרווחים משני הצדדים */
+  transform: translateX(calc(-1 * (142px * var(--toggle-scale) - 2 * var(--line-width) - 68px * var(--toggle-scale) - (46px * var(--toggle-scale) - 2 * var(--line-width) - 40px * var(--toggle-scale)))));
+  background-color: var(--color-home-muted);
+}
+
+/* כבוי: המפה נעלמת, ורק המתג נשאר (באותו מקום) */
+.project-dock.is-map-off .minimap {
+  visibility: hidden;
 }
 
 /* העותק המוקטן של העמוד */
 .minimap__content {
   position: absolute;
   top: 0;
-  left: 0;
-  width: 100%;
+  left: var(--minimap-inset);
+  width: calc(100% - 2 * var(--minimap-inset));
 }
 
 .minimap__content .project-page {
@@ -696,13 +750,14 @@ body {
   left: 0;
   width: 100%;
   border: var(--line-width) solid var(--color-home-text);
+  box-shadow: 0 0 0 var(--line-width) rgba(0, 0, 0, 0.35); /* קו כהה דק, שהמסגרת תיראה גם על דימוי לבן */
   pointer-events: none;
 }
 
-/* בטלפון אין מפה (וגם לא הכפתור שמתחתיה, כמו קודם) */
+/* בטלפון אין מפה */
 @media (max-width: 700px) {
   .project-dock,
-  .next-project {
+  .minimap-toggle {
     display: none;
   }
 }
@@ -972,7 +1027,9 @@ body {
 /* הפתיחה: דימוי גדול משמאל (902 על 603 בפיגמה) וטקסט מימין (453 רוחב) */
 .project-intro {
   display: grid;
-  grid-template-columns: 902fr 453fr;
+  /* הטקסט מתחיל על הקו של שני שליש מהמסך: אותו קו של העמודה השלישית בעמוד הבית
+     ושל פרטי הקשר למעלה. הדימוי תופס את כל מה שמשמאל (פחות הרווח) */
+  grid-template-columns: calc((100% + 2 * var(--space-project-edge)) * 2 / 3 - var(--space-project-edge) - 100% * 31 / 1386) 1fr;
   column-gap: calc(100% * 31 / 1386);
   margin-bottom: var(--space-project-images-gap);
 }
@@ -1738,7 +1795,7 @@ body {
 
 /* במצב עריכה אין מפה קטנה ואין סמן מיוחד */
 .is-editing .project-dock,
-.is-editing .next-project,
+.is-editing .minimap-toggle,
 .is-editing .media-cursor {
   display: none !important;
 }

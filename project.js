@@ -118,7 +118,7 @@ function setupNextProject() {
     if (version) params.set("v", version);
     if (keepCategory) params.set("category", category);
     const href = next.slug + ".html" + (params.toString() ? "?" + params : "");
-    document.querySelectorAll(".next-project, .site-footer__next").forEach(link => { link.href = href; });
+    document.querySelectorAll(".site-footer__next").forEach(link => { link.href = href; });
   }
 
   // קודם לפי הרשימה שבקוד, ואז לפי עמוד הבית עצמו (שם הסדר והקטגוריות הכי עדכניים)
@@ -161,29 +161,48 @@ if (page) {
   minimap.appendChild(content);
   minimap.appendChild(frame);
 
-  // הכפתור "Next project" מתחת למפה (לאן הוא מוביל: ראו setupNextProject למטה)
-  const nextLink = document.createElement("a");
-  nextLink.className = "next-project";
-  nextLink.textContent = "Next project";
-
-  // המפה והכפתור יחד, בפינה הימנית התחתונה.
-  // הכפתור עצמו יושב ישר בעמוד (לא בתוך הפאנל), כדי שהצבע שלו יתהפך לפי מה שמאחוריו,
-  // ובפאנל יש במקומו ריבוע ריק באותו גודל
+  // המפה בפינה הימנית התחתונה. ("Next project" נמצא בפוטר: ראו setupNextProject למטה)
   const dock = document.createElement("div");
   dock.className = "project-dock";
   dock.appendChild(minimap);
-  const nextSpace = document.createElement("div");
-  nextSpace.className = "project-dock__next-space";
-  dock.appendChild(nextSpace);
+
+  // מתחת למפה: מתג (טוגל) שמדליק ומכבה אותה (העיצוב מהפיגמה).
+  // דולק = הריבוע הלבן מימין והמפה מופיעה. כבוי = הריבוע משמאל, אפור, והמפה נעלמת.
+  // הבחירה נשמרת בדפדפן, כך שהיא נשארת גם בעמודים הבאים
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "minimap-toggle";
+  toggle.innerHTML = '<span class="minimap-toggle__knob"></span>';
+  // המתג עצמו יושב ישר בעמוד (לא בתוך הפאנל), כדי שהצבע שלו יתהפך לפי מה שמאחוריו
+  // (לבן על רקע כהה, שחור על רקע בהיר). בפאנל יש במקומו ריבוע ריק באותו גודל
+  const toggleSpace = document.createElement("div");
+  toggleSpace.className = "minimap-toggle-space";
+  dock.appendChild(toggleSpace);
+  let mapOn = true;
+  try { mapOn = localStorage.getItem("minimap") !== "off"; } catch (e) {}
+  function showMapState() {
+    dock.classList.toggle("is-map-off", !mapOn);
+    toggle.classList.toggle("is-off", !mapOn);
+    toggle.setAttribute("aria-pressed", String(mapOn));
+    toggle.setAttribute("aria-label", mapOn ? "hide page map" : "show page map");
+    toggle.title = mapOn ? "hide map" : "show map";
+  }
+  toggle.addEventListener("click", function () {
+    mapOn = !mapOn;
+    try { localStorage.setItem("minimap", mapOn ? "on" : "off"); } catch (e) {}
+    showMapState();
+  });
+  showMapState();
   document.body.appendChild(dock);
-  document.body.appendChild(nextLink);
+  document.body.appendChild(toggle);
   setupNextProject();
 
   // אחרי כמה פיקסלים של גלילה המפה מופיעה
   const SHOW_AFTER_SCROLL = 10;
 
+
   function updateMinimap() {
-    const mapWidth = minimap.clientWidth;
+    const mapWidth = content.clientWidth; // העותק צר קצת מהמסגרת (כמו בפיגמה)
     const mapHeight = minimap.clientHeight;
     const pageBox = page.getBoundingClientRect();
     const pageTop = pageBox.top + window.scrollY;
@@ -206,7 +225,7 @@ if (page) {
     frame.style.height = frameHeight + "px";
 
     dock.classList.toggle("is-visible", window.scrollY > SHOW_AFTER_SCROLL);
-    nextLink.classList.toggle("is-visible", window.scrollY > SHOW_AFTER_SCROLL);
+    toggle.classList.toggle("is-visible", window.scrollY > SHOW_AFTER_SCROLL);
     minimap.dataset.scale = scale;
     minimap.dataset.shift = shift;
   }
