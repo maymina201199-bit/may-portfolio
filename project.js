@@ -264,12 +264,19 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
   controls.innerHTML =
     '<button class="viewer-close" type="button">(Close)</button>' +
     '<button class="viewer-arrow viewer-arrow--prev" type="button" aria-label="previous"><img src="images/arrow-right.png" alt=""></button>' +
-    '<button class="viewer-arrow viewer-arrow--next" type="button" aria-label="next"><img src="images/arrow-right.png" alt=""></button>';
+    '<button class="viewer-arrow viewer-arrow--next" type="button" aria-label="next"><img src="images/arrow-right.png" alt=""></button>' +
+    '<span class="viewer-count"></span>';
   viewer.appendChild(controls);
   const press = action => event => { event.stopPropagation(); action(); };
   controls.querySelector(".viewer-close").addEventListener("click", press(onClose));
   controls.querySelector(".viewer-arrow--prev").addEventListener("click", press(onPrev));
   controls.querySelector(".viewer-arrow--next").addEventListener("click", press(onNext));
+  // למטה: איזה דימוי זה מתוך כמה, למשל 07/20
+  const count = controls.querySelector(".viewer-count");
+  const two = n => String(n).padStart(2, "0");
+  return function setCount(index, total) {
+    count.textContent = total > 1 ? `${two(index + 1)}/${two(total)}` : "";
+  };
 }
 
 // ===== לחיצה על דימוי: הוא נפתח בגדול על כל המסך =====
@@ -301,6 +308,7 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
     viewerBox.style.setProperty("--viewer-ratio", box.width / box.height);
     viewerImage.src = img.tagName === "VIDEO" ? img.poster : (img.currentSrc || img.src); // סרטון: תמונת הפתיחה שלו
     viewerImage.style.cssText = img.style.cssText;                // אותו חיתוך, זום והטיה (--dx, --dy, --rot, --zoom)
+    setCount(currentIndex, images.length);
     viewer.classList.add("is-open");
   }
 
@@ -313,7 +321,7 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
     if (!images.length) return;
     open(images[(currentIndex + direction + images.length) % images.length]);
   }
-  addViewerControls(viewer, () => step(-1), () => step(1), close);
+  const setCount = addViewerControls(viewer, () => step(-1), () => step(1), close);
 
   projectPage.querySelectorAll(".project-intro__image, .project-images__image").forEach(function (img) {
     if (img.closest(".project-feed")) return; // בפיד לחיצה פותחת את הפוסט (ראו למטה)
@@ -561,15 +569,16 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
   const posts = [...feed.querySelectorAll(":scope > .tile")];
   let currentPost = 0;
   posts.forEach(function (figure, index) {
-    figure.addEventListener("click", () => { currentPost = index; open(figure); });
+    figure.addEventListener("click", () => { currentPost = index; open(figure); setCount(currentPost, posts.length); });
   });
   // החיצים בצדדים: הפוסט הקודם / הבא בפיד (אחרי האחרון חוזרים לראשון)
   function stepPost(direction) {
     if (video) video.pause();
     currentPost = (currentPost + direction + posts.length) % posts.length;
     open(posts[currentPost]);
+    setCount(currentPost, posts.length);
   }
-  addViewerControls(viewer, () => stepPost(-1), () => stepPost(1), close);
+  const setCount = addViewerControls(viewer, () => stepPost(-1), () => stepPost(1), close);
 
   viewer.addEventListener("click", function (event) {
     if (swiped) { swiped = false; return; }

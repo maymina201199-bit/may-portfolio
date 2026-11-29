@@ -3051,3 +3051,17 @@ body:has(.site-footer:not(.site-footer--end)) {
     padding-bottom: 0;
   }
 }
+
+/* למטה באמצע: איזה דימוי זה מתוך כמה (07/20), בפונט הדק של כותרות המשנה בעמוד הבית */
+.viewer-count {
+  position: fixed;
+  bottom: var(--space-home-top);
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  color: var(--color-home-text);
+  font-family: var(--font-home);
+  font-size: var(--home-text-size);
+  font-weight: 100;
+  pointer-events: none;
+}
