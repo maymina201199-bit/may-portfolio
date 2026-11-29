@@ -257,15 +257,17 @@ if (page) {
 }
 
 // ===== הכפתורים של דימוי פתוח (משותף לדימוי הגדול ולפיד) =====
-// (Close) למעלה מימין, כמו בחלון ה-info, וריבוע עם חץ קבוע בכל צד של הדימוי (הקודם / הבא)
+// (Close) למעלה מימין, כמו בחלון ה-info. למטה באמצע: חץ לקודם, המספר (07 / 20) וחץ לבא
 function addViewerControls(viewer, onPrev, onNext, onClose) {
   const controls = document.createElement("div");
   controls.className = "viewer-controls";
   controls.innerHTML =
     '<button class="viewer-close" type="button">(Close)</button>' +
-    '<button class="viewer-arrow viewer-arrow--prev" type="button" aria-label="previous"><img src="images/arrow-right.png" alt=""></button>' +
-    '<button class="viewer-arrow viewer-arrow--next" type="button" aria-label="next"><img src="images/arrow-right.png" alt=""></button>' +
-    '<span class="viewer-count"></span>';
+    '<div class="viewer-bar">' +
+      '<button class="viewer-arrow viewer-arrow--prev" type="button" aria-label="previous"><img src="images/arrow-right.png" alt=""></button>' +
+      '<span class="viewer-count"></span>' +
+      '<button class="viewer-arrow viewer-arrow--next" type="button" aria-label="next"><img src="images/arrow-right.png" alt=""></button>' +
+    '</div>';
   viewer.appendChild(controls);
   const press = action => event => { event.stopPropagation(); action(); };
   controls.querySelector(".viewer-close").addEventListener("click", press(onClose));
@@ -275,7 +277,7 @@ function addViewerControls(viewer, onPrev, onNext, onClose) {
   const count = controls.querySelector(".viewer-count");
   const two = n => String(n).padStart(2, "0");
   return function setCount(index, total) {
-    count.textContent = total > 1 ? `${two(index + 1)}/${two(total)}` : "";
+    count.innerHTML = total > 1 ? `${two(index + 1)}<span class="viewer-count__slash">/</span>${two(total)}` : "";
   };
 }
 

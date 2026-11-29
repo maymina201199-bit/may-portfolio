@@ -2983,19 +2983,17 @@ body:has(.site-footer:not(.site-footer--end)) {
   }
 }
 
-/* ===== דימוי או סרטון פתוחים בגדול: (Close) והחיצים =====
+/* ===== דימוי או סרטון פתוחים בגדול: (Close), החיצים והמספר =====
    (Close) למעלה מימין, באותו מקום ובאותו גודל כמו בחלון ה-info.
-   בכל צד ריבוע עם חץ (כמו הסמן של עמוד הבית) שמדפדף לדימוי הקודם / הבא */
+   למטה באמצע, בשורה אחת: ריבוע עם חץ לקודם, המספר (07 / 20) וריבוע עם חץ לבא */
 :root {
   --viewer-arrow-w: 36px;
   --viewer-arrow-h: 24px;
-  --viewer-pad-x: calc(var(--viewer-arrow-w) + 2 * var(--space-home-edge)); /* מקום לחיצים */
-  --viewer-pad-y: calc(var(--space-home-top) + 2.2em);                     /* מקום ל-(Close) */
+  --viewer-pad-x: var(--space-home-edge);
+  --viewer-pad-y: calc(var(--space-home-top) + 2.2em); /* מקום ל-(Close) למעלה ולשורת החיצים למטה */
 }
 
 .viewer-controls button {
-  position: fixed;
-  z-index: 3;
   padding: 0;
   border: 0;
   background: none;
@@ -3005,23 +3003,32 @@ body:has(.site-footer:not(.site-footer--end)) {
 }
 
 .viewer-close {
+  position: fixed;
   top: var(--space-home-top);
   right: var(--space-home-edge);
+  z-index: 3;
   font-family: var(--font-home);
   font-size: var(--home-text-size);
 }
 
-.viewer-controls .viewer-arrow {
-  top: 50%;
-  width: var(--viewer-arrow-w);
-  height: var(--viewer-arrow-h);
-  margin-top: calc(var(--viewer-arrow-h) / -2);
-  border: var(--line-width) solid var(--color-home-text);
-  background-color: var(--color-home-background); /* נראה גם כשהוא מעל דימוי (בטלפון) */
+.viewer-bar {
+  position: fixed;
+  bottom: var(--space-home-top);
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transform: translateX(-50%);
 }
 
-.viewer-arrow--prev { left: var(--space-home-edge); }
-.viewer-arrow--next { right: var(--space-home-edge); }
+.viewer-controls .viewer-arrow {
+  position: relative;
+  flex: none;
+  width: var(--viewer-arrow-w);
+  height: var(--viewer-arrow-h);
+  border: var(--line-width) solid var(--color-home-text);
+}
 
 /* החץ בתוך הריבוע: כמו .media-cursor__arrow */
 .viewer-arrow img {
@@ -3039,14 +3046,10 @@ body:has(.site-footer:not(.site-footer--end)) {
   transform: scaleX(-1);
 }
 
-/* טלפון: הדימוי ברוחב כמעט מלא, והחיצים יושבים עליו בצדדים */
 @media (max-width: 700px) {
   :root {
     --viewer-pad-x: var(--space-page);
   }
-
-  .viewer-arrow--prev { left: calc(var(--space-page) + 6px); }
-  .viewer-arrow--next { right: calc(var(--space-page) + 6px); }
 }
 
 /* טלפון: הפוטר בסוף העמוד (כמו בעמוד הבית) ולא קבוע מעל הדימויים */
@@ -3062,14 +3065,15 @@ body:has(.site-footer:not(.site-footer--end)) {
 
 /* למטה באמצע: איזה דימוי זה מתוך כמה (07/20), בפונט הדק של כותרות המשנה בעמוד הבית */
 .viewer-count {
-  position: fixed;
-  bottom: var(--space-home-top);
-  left: 50%;
-  z-index: 3;
-  transform: translateX(-50%);
   color: var(--color-home-text);
   font-family: var(--font-home);
   font-size: var(--home-text-size);
   font-weight: 100;
+  white-space: pre;
   pointer-events: none;
+}
+
+/* רווח מכל צד של הסלש: 07 / 20 */
+.viewer-count__slash {
+  margin: 0 0.4em;
 }
