@@ -3322,3 +3322,8 @@ body {
   height: 100%;
   border: 0;
 }
+
+/* 2 בשורה באותה צורה בדיוק (pairs עם ratio) */
+.mobile-layout .mobile-pairs[style*="--pair-ratio"] .tile {
+  aspect-ratio: var(--pair-ratio);
+}

@@ -795,7 +795,11 @@ function enablePinch(viewer, getTarget) {
 // hideIntro: בלי הדימוי הגדול של הפתיחה
 const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 const swipe = (...items) => ({ swipe: items.flat() });
-const pairs = (...items) => ({ pairs: items.flat() });
+// pairs({ ratio: 9 / 16 }, 1, 3): שני דימויים באותה צורה בדיוק (אותו גובה)
+const pairs = (...items) => {
+  const options = typeof items[0] === "object" && !Array.isArray(items[0]) ? items.shift() : {};
+  return { pairs: items.flat(), ratio: options.ratio };
+};
 const MOBILE_LAYOUT = {
   "modern-warfare": { blocks: [1, swipe(range(2, 24))] },
   "eat-and-drink":  { blocks: [1, 2, 3, swipe(range(4, 11)), 12, 13, 14, 15] },
@@ -807,7 +811,8 @@ const MOBILE_LAYOUT = {
     { template: "sela-process" },
     { tile: 4, width: "71%", natural: true }, { tile: 5, width: "76%" },
   ] },
-  "sabra":          { blocks: [swipe(1, 2, 3), pairs(range(4, 13))] },
+  // 1 = הים, 3 = הבחורה עם הבקבוק (זה ליד זה, באותו גובה), 2 = האופניים (ברוחב מלא)
+  "sabra":          { blocks: [pairs({ ratio: 9 / 16 }, 1, 3), { tile: 2, natural: true }, swipe(4, 5, 6), pairs(range(7, 14))] },
 };
 
 (function () {
@@ -901,6 +906,7 @@ const MOBILE_LAYOUT = {
         } else if (block.pairs) {
           const box = document.createElement("div");
           box.className = "mobile-pairs";
+          if (block.ratio) box.style.setProperty("--pair-ratio", block.ratio);
           holder.appendChild(box);
           block.pairs.map(tileAt).filter(Boolean).forEach(tile => moveOut(tile, box));
         }
