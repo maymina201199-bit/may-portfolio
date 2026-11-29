@@ -2964,3 +2964,11 @@ body:has(.site-footer:not(.site-footer--end)) {
   background: url("images/icon-video.svg") no-repeat center / contain;
   pointer-events: none;
 }
+
+/* טלפון: הפיד בעמודי הסושיאל, 2 פוסטים בשורה ובלי רווחים ביניהם (ניסיון) */
+@media (max-width: 700px) {
+  .project-images.project-feed {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+  }
+}
