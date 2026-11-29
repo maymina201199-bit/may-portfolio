@@ -669,7 +669,7 @@ body {
   cursor: pointer;
 }
 
-/* המתג שמדליק ומכבה את המפה (142 על 46 בפיגמה): מסגרת לבנה דקה ושקופה,
+/* המתג שמדליק ומכבה את המפה (142 על 46 בפיגמה): מסגרת לבנה דקה על רקע שחור,
    ובתוכה ריבוע לבן (68 על 40). דולק: הריבוע מימין. כבוי: הריבוע זז שמאלה והכול אפור.
    ברוחב של המסגרת של המפה, ממש מתחתיה */
 .minimap-toggle,
@@ -685,12 +685,12 @@ body {
   right: var(--minimap-right);
   bottom: var(--minimap-bottom);
   z-index: 5;
-  mix-blend-mode: difference; /* כמו הסמנים: לבן על רקע כהה, שחור על רקע בהיר */
   opacity: 0;
   pointer-events: none;
   padding: 0;
   border: var(--line-width) solid var(--color-home-text);
-  background-color: transparent;
+  /* רקע שחור מלא: המתג והריבוע הלבן שבתוכו נראים תמיד אותו דבר, על כל דימוי (אף פעם לא שקופים) */
+  background-color: var(--color-home-background);
   cursor: pointer;
   transition: border-color 200ms ease, opacity 300ms ease;
 }

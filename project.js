@@ -173,8 +173,7 @@ if (page) {
   toggle.type = "button";
   toggle.className = "minimap-toggle";
   toggle.innerHTML = '<span class="minimap-toggle__knob"></span>';
-  // המתג עצמו יושב ישר בעמוד (לא בתוך הפאנל), כדי שהצבע שלו יתהפך לפי מה שמאחוריו
-  // (לבן על רקע כהה, שחור על רקע בהיר). בפאנל יש במקומו ריבוע ריק באותו גודל
+  // המתג עצמו יושב ישר בעמוד (לא בתוך הפאנל). בפאנל יש במקומו ריבוע ריק באותו גודל
   const toggleSpace = document.createElement("div");
   toggleSpace.className = "minimap-toggle-space";
   dock.appendChild(toggleSpace);
