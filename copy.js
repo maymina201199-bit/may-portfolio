@@ -4,9 +4,10 @@
 // מעל הסימון עצמו האייקון שחור (שלא ייעלם באפור של הסימון), מסביבו לבן.
 // לחיצה מעתיקה (המייל / הטלפון / הטקסט המסומן), ובמקום הסמן מופיע "copied!" ל-2 שניות.
 // אחר כך חוזר הסמן הרגיל, עד שהעכבר יוצא ונכנס שוב. גם Cmd+C מציג "copied!".
-// רק במחשב עם עכבר. בטלפון המייל והטלפון נשארים קישורים רגילים.
+// בטלפון: נגיעה במייל (או בפרטי הקשר) מעתיקה אותו, ובמקום הנגיעה מופיע האייקון של ההעתקה
+// ואחריו "copied!" (setupTouch למטה).
 (function () {
-  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) { setupTouch(); return; }
   if (new URLSearchParams(location.search).has("edit")) return; // במצב עריכה בוחרים טקסט כדי לכתוב
 
   const COPIED_TIME = 2000;
@@ -95,3 +96,33 @@
   // Cmd+C / Ctrl+C
   document.addEventListener("copy", () => { if (window.getSelection().toString().trim()) showCopied(); });
 })();
+
+// ===== בטלפון: נגיעה במייל או בפרטי הקשר מעתיקה, ובמקום הנגיעה מופיע האייקון ואז "copied!" =====
+function setupTouch() {
+  if (new URLSearchParams(location.search).has("edit")) return;
+  const ICON_TIME = 700;     // כמה זמן רואים את האייקון
+  const COPIED_TIME = 1500;  // ואחריו "copied!"
+  const cursor = document.createElement("div");
+  cursor.className = "copy-cursor";
+  cursor.innerHTML = '<img class="copy-cursor__icon" src="images/cursor-copy.svg" alt=""><span class="copy-cursor__text">copied!</span>';
+  document.body.appendChild(cursor);
+  let timers = [];
+
+  document.addEventListener("click", function (event) {
+    const link = event.target.closest && event.target.closest('.project-contact, a[href^="mailto:"]');
+    if (!link) return;
+    event.preventDefault();
+    const href = link.getAttribute("href") || "";
+    const text = href.startsWith("mailto:") ? href.slice(7) : link.textContent.trim();
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+
+    timers.forEach(clearTimeout);
+    cursor.style.transform = `translate(${event.clientX}px, ${event.clientY}px)`;
+    cursor.dataset.state = "icon";
+    document.body.classList.add("has-copy-cursor");
+    timers = [
+      setTimeout(() => { cursor.dataset.state = "copied"; }, ICON_TIME),
+      setTimeout(() => { cursor.dataset.state = ""; document.body.classList.remove("has-copy-cursor"); }, ICON_TIME + COPIED_TIME),
+    ];
+  });
+}

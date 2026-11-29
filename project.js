@@ -256,6 +256,22 @@ if (page) {
   updateMinimap();
 }
 
+// ===== הכפתורים של דימוי פתוח (משותף לדימוי הגדול ולפיד) =====
+// (Close) למעלה מימין, כמו בחלון ה-info, וריבוע עם חץ קבוע בכל צד של הדימוי (הקודם / הבא)
+function addViewerControls(viewer, onPrev, onNext, onClose) {
+  const controls = document.createElement("div");
+  controls.className = "viewer-controls";
+  controls.innerHTML =
+    '<button class="viewer-close" type="button">(Close)</button>' +
+    '<button class="viewer-arrow viewer-arrow--prev" type="button" aria-label="previous"><img src="images/arrow-right.png" alt=""></button>' +
+    '<button class="viewer-arrow viewer-arrow--next" type="button" aria-label="next"><img src="images/arrow-right.png" alt=""></button>';
+  viewer.appendChild(controls);
+  const press = action => event => { event.stopPropagation(); action(); };
+  controls.querySelector(".viewer-close").addEventListener("click", press(onClose));
+  controls.querySelector(".viewer-arrow--prev").addEventListener("click", press(onPrev));
+  controls.querySelector(".viewer-arrow--next").addEventListener("click", press(onNext));
+}
+
 // ===== לחיצה על דימוי: הוא נפתח בגדול על כל המסך =====
 // הדימוי נפתח בדיוק עם החיתוך שיש לו בעמוד (אותה צורה, אותו זום ואותה הטיה),
 // רק גדול, על רקע שחור. כשהוא פתוח מדפדפים בין כל הדימויים של העמוד:
@@ -297,6 +313,7 @@ if (page) {
     if (!images.length) return;
     open(images[(currentIndex + direction + images.length) % images.length]);
   }
+  addViewerControls(viewer, () => step(-1), () => step(1), close);
 
   projectPage.querySelectorAll(".project-intro__image, .project-images__image").forEach(function (img) {
     if (img.closest(".project-feed")) return; // בפיד לחיצה פותחת את הפוסט (ראו למטה)
@@ -541,9 +558,18 @@ if (page) {
     video = null;
   }
 
-  feed.querySelectorAll(":scope > .tile").forEach(function (figure) {
-    figure.addEventListener("click", () => open(figure));
+  const posts = [...feed.querySelectorAll(":scope > .tile")];
+  let currentPost = 0;
+  posts.forEach(function (figure, index) {
+    figure.addEventListener("click", () => { currentPost = index; open(figure); });
   });
+  // החיצים בצדדים: הפוסט הקודם / הבא בפיד (אחרי האחרון חוזרים לראשון)
+  function stepPost(direction) {
+    if (video) video.pause();
+    currentPost = (currentPost + direction + posts.length) % posts.length;
+    open(posts[currentPost]);
+  }
+  addViewerControls(viewer, () => stepPost(-1), () => stepPost(1), close);
 
   viewer.addEventListener("click", function (event) {
     if (swiped) { swiped = false; return; }
@@ -599,7 +625,9 @@ if (page) {
     lastTarget = target;
     let kind = "";
     const feedViewer = target && target.closest && target.closest(".feed-viewer.is-open");
-    if (feedViewer) {
+    if (target && target.closest && target.closest(".viewer-controls button")) {
+      kind = ""; // על (Close) ועל החיצים: העכבר הרגיל
+    } else if (feedViewer) {
       // בפוסט הפתוח: קרוסלה = חץ לצד, סרטון = עצירה / הפעלה, מחוץ לפוסט = סגירה
       const postBox = target.closest(".feed-viewer__post");
       const playing = feedViewer.querySelector("video");

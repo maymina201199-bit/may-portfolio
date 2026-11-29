@@ -889,7 +889,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--space-home-edge);
+  /* מקום ל-(Close) למעלה ולחיצים בצדדים (ראו .viewer-controls) */
+  padding: var(--viewer-pad-y) var(--viewer-pad-x);
   background-color: var(--color-home-background);
   cursor: zoom-out;
   opacity: 0;
@@ -905,7 +906,7 @@ body {
 /* המשבצת: באותה צורה כמו בעמוד, הכי גדולה שנכנסת במסך */
 .image-viewer__box {
   --viewer-ratio: 1.5;
-  width: min(100%, (100vh - 2 * var(--space-home-edge)) * var(--viewer-ratio));
+  width: min(100%, (100vh - 2 * var(--viewer-pad-y)) * var(--viewer-ratio));
   aspect-ratio: var(--viewer-ratio);
   position: relative;
   overflow: hidden;
@@ -2375,7 +2376,7 @@ body {
 .feed-viewer__post {
   --post-ratio: 0.8011;
   position: relative;
-  height: min(calc(100vh - 2 * var(--space-home-edge)), calc((100vw - 2 * var(--space-home-edge)) / var(--post-ratio)));
+  height: min(calc(100vh - 2 * var(--viewer-pad-y)), calc((100vw - 2 * var(--viewer-pad-x)) / var(--post-ratio)));
   aspect-ratio: var(--post-ratio);
 }
 
@@ -2971,5 +2972,82 @@ body:has(.site-footer:not(.site-footer--end)) {
   .project-images.project-feed {
     grid-template-columns: repeat(2, 1fr);
     gap: 0;
+  }
+}
+
+/* ===== דימוי או סרטון פתוחים בגדול: (Close) והחיצים =====
+   (Close) למעלה מימין, באותו מקום ובאותו גודל כמו בחלון ה-info.
+   בכל צד ריבוע עם חץ (כמו הסמן של עמוד הבית) שמדפדף לדימוי הקודם / הבא */
+:root {
+  --viewer-arrow-w: 36px;
+  --viewer-arrow-h: 24px;
+  --viewer-pad-x: calc(var(--viewer-arrow-w) + 2 * var(--space-home-edge)); /* מקום לחיצים */
+  --viewer-pad-y: calc(var(--space-home-top) + 2.2em);                     /* מקום ל-(Close) */
+}
+
+.viewer-controls button {
+  position: fixed;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-home-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.viewer-close {
+  top: var(--space-home-top);
+  right: var(--space-home-edge);
+  font-family: var(--font-home);
+  font-size: var(--home-text-size);
+}
+
+.viewer-controls .viewer-arrow {
+  top: 50%;
+  width: var(--viewer-arrow-w);
+  height: var(--viewer-arrow-h);
+  margin-top: calc(var(--viewer-arrow-h) / -2);
+  border: var(--line-width) solid var(--color-home-text);
+  background-color: var(--color-home-background); /* נראה גם כשהוא מעל דימוי (בטלפון) */
+}
+
+.viewer-arrow--prev { left: var(--space-home-edge); }
+.viewer-arrow--next { right: var(--space-home-edge); }
+
+/* החץ בתוך הריבוע: כמו .media-cursor__arrow */
+.viewer-arrow img {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  width: 17px;
+  height: 17px;
+  filter: invert(1);
+  clip-path: inset(0 0 0 5px);
+}
+
+.viewer-arrow--prev img {
+  left: calc(100% - 23px);
+  transform: scaleX(-1);
+}
+
+/* טלפון: הדימוי ברוחב כמעט מלא, והחיצים יושבים עליו בצדדים */
+@media (max-width: 700px) {
+  :root {
+    --viewer-pad-x: var(--space-page);
+  }
+
+  .viewer-arrow--prev { left: calc(var(--space-page) + 6px); }
+  .viewer-arrow--next { right: calc(var(--space-page) + 6px); }
+}
+
+/* טלפון: הפוטר בסוף העמוד (כמו בעמוד הבית) ולא קבוע מעל הדימויים */
+@media (max-width: 700px) {
+  .site-footer {
+    position: static;
+  }
+
+  body:has(.site-footer) {
+    padding-bottom: 0;
   }
 }
