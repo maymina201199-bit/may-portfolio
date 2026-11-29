@@ -790,6 +790,8 @@ function enablePinch(viewer, getTarget) {
 //   מספר        = דימוי רגיל, ברוחב מלא
 //   swipe(...)  = שורה אחת שמחליקים בה הצידה, עם חיצים ומספר (03 / 08) מתחתיה
 //   pairs(...)  = גריד של 2 דימויים בשורה
+//   { tile: 3, width: "80%", align: "center", natural: true } = דימוי ברוחב אחר (natural: בצורה של התמונה עצמה)
+//   { template: "שם" } = חלק נוסף מהעמוד עצמו (<template data-mobile-block="שם">), למשל טקסט, קישורים או סרטון
 // hideIntro: בלי הדימוי הגדול של הפתיחה
 const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 const swipe = (...items) => ({ swipe: items.flat() });
@@ -797,7 +799,14 @@ const pairs = (...items) => ({ pairs: items.flat() });
 const MOBILE_LAYOUT = {
   "modern-warfare": { blocks: [1, swipe(range(2, 24))] },
   "eat-and-drink":  { blocks: [1, 2, 3, swipe(range(4, 11)), 12, 13, 14, 15] },
-  "hevel":          { hideIntro: true, blocks: [swipe(1, 2), 3, 4, 8, swipe(5, 6, 7, 9), 10, 11, 12] },
+  "hevel":          { hideIntro: true, blocks: [1, swipe(2, 3, 4), 8, swipe(5, 6, 7, 9), 10, 11, 12] },
+  // כמו העמוד הישן ב-myportfolio (רק על רקע שחור)
+  "sela": { hideIntro: true, blocks: [
+    { template: "sela-text" }, { template: "sela-video" },
+    { tile: 3, width: "87%", align: "center", natural: true }, 1, 2,
+    { template: "sela-process" },
+    { tile: 4, width: "71%", natural: true }, { tile: 5, width: "76%" },
+  ] },
   "sabra":          { blocks: [swipe(1, 2, 3), pairs(range(4, 13))] },
 };
 
@@ -868,6 +877,20 @@ const MOBILE_LAYOUT = {
       layout.blocks.forEach(function (block) {
         if (typeof block === "number") {
           if (tileAt(block)) moveOut(tileAt(block), holder);
+        } else if (block.tile) {
+          const tile = tileAt(block.tile);
+          if (!tile) return;
+          moveOut(tile, holder);
+          if (block.width) tile.style.setProperty("--mobile-width", block.width);
+          if (block.align === "center") tile.classList.add("is-centered");
+          if (block.natural) {
+            const img = tile.querySelector(".project-images__image");
+            const ratio = img && parseFloat(img.style.getPropertyValue("--photo-ratio"));
+            if (ratio) tile.style.setProperty("--mobile-ratio", ratio);
+          }
+        } else if (block.template) {
+          const template = document.querySelector(`template[data-mobile-block="${block.template}"]`);
+          if (template) holder.appendChild(template.content.cloneNode(true));
         } else if (block.swipe) {
           const s = buildSwipe(block.swipe);
           holder.appendChild(s.box);
