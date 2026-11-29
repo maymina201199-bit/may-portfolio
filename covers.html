@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>May Mina | ניהול</title>
-  <link rel="stylesheet" href="styles.css?v=20261129s">
+  <link rel="stylesheet" href="styles.css?v=20261129t">
 </head>
 <body class="home-page covers-page">
   <!--
@@ -15,7 +15,7 @@
   -->
   <main class="covers admin">
     <h1 class="covers__title">ניהול האתר</h1>
-    <p class="covers__intro"><a class="admin__back" href="index.html?v=20261129s">← חזרה לאתר</a></p>
+    <p class="covers__intro"><a class="admin__back" href="./?v=20261129t">← חזרה לאתר</a></p>
 
     <!-- המפתח של GitHub -->
     <section class="covers__key">
@@ -647,7 +647,7 @@
           .replace(/<title>[^<]*<\/title>/, `<title>May Mina | ${esc(title)}</title>`)
           .replace(/<!--\s*\n\s*עמוד פרויקט[\s\S]*?-->/, `<!--\n    עמוד פרויקט (נוצר מעמוד הניהול). את התמונות, הטקסטים והגריד עורכים בעמוד הניהול (covers.html).\n    הדימויים של הפרויקט נמצאים בתיקייה ${folder}.\n  -->`)
           .replace(/ class="home-menu__item--current"/g, "")
-          .replace(new RegExp(`(<a)( href="index\\.html\\?v=[^"&]*&category=${cats[0]}")`), `$1 class="home-menu__item--current"$2`)
+          .replace(new RegExp(`(<a)( href="\\./\\?v=[^"&]*&category=${cats[0]}")`), `$1 class="home-menu__item--current"$2`)
           .replace(/<p class="project-meta project-meta--title">[\s\S]*?<\/p>/, `<p class="project-meta project-meta--title">${esc(title)}</p>`)
           .replace(/<p class="project-meta project-meta--field">[\s\S]*?<\/p>/, `<p class="project-meta project-meta--field">${esc(field || "IMAGES")}</p>`)
           .replace(/<section class="project-intro">[\s\S]*?<\/section>/, `<section class="project-intro">\n      ${introMedia}\n      <p class="project-intro__description">\n        Write the project text here (in the admin page).\n      </p>\n    </section>`)
