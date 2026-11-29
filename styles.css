@@ -2942,6 +2942,7 @@ body:has(.site-footer:not(.site-footer--end)) {
   }
 
   .has-project-row .home-menu .home-menu__label,
+  .has-project-row .home-menu .home-menu__toggle,
   .has-project-row .project-meta {
     display: none;
   }

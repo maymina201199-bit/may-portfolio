@@ -144,8 +144,11 @@
       const FS = baseFS;
       l.FS = FS; l.T = 0;
       l.X0 = 0; l.X1 = cw;
-      l.yB = l.TS;
-      l.GY0 = l.yB + 70; l.GY1 = l.GY0 + cw * 0.62; l.monthsY = l.GY1 + 16 + l.TS;
+      // בטלפון אין כותרת מעל הגרף (התקופה כתובה ליד "total views"), אז הגרף עולה למעלה.
+      // נשאר רק מקום ל-+1,614.1% שמעל הסוף של הקו
+      l.noTitle = true;
+      l.yB = 0;
+      l.GY0 = l.TS * 2; l.GY1 = l.GY0 + cw * 0.62; l.monthsY = l.GY1 + 16 + l.TS;
       l.NX0 = 0; l.NX1 = cw;
       l.heroCap = cw * 0.14;
       l.heroY = l.monthsY + 48 + l.heroCap;
@@ -200,8 +203,10 @@
 
     // הכותרת
     const hA = easeOut(prog(t, 0, 0.8));
-    text(TITLE_LEFT, X0, L.yB, L.TS, 0.85 * hA);
-    text(TITLE_RIGHT, X1, L.yB, L.TS, 0.55 * hA, "right");
+    if (!L.noTitle) {
+      text(TITLE_LEFT, X0, L.yB, L.TS, 0.85 * hA);
+      text(TITLE_RIGHT, X1, L.yB, L.TS, 0.55 * hA, "right");
+    }
 
     // קווי הרשת
     const gA = easeOut(prog(t, 0.3, 0.9));
@@ -258,7 +263,9 @@
     const heroV = TOTAL * easeOutExpo(prog(t, 2.2, 3.2));
     const yOff = (1 - heroA) * 12;
     text(`${fmt(heroV, TOTAL_DEC)}${UNIT}`, L.heroX, L.heroY + yOff, L.HS, heroA);
-    text(TOTAL_LABEL, L.NX0, L.labelY + yOff, FS, 0.6 * heroA);
+    // בטלפון: "total views in 3 months", כדי שיבינו על איזו תקופה מדובר (הכותרת של הגרף לא מוצגת שם)
+    const totalLabel = L.noTitle ? `${TOTAL_LABEL} in ${MONTHS} month${MONTHS === 1 ? "" : "s"}` : TOTAL_LABEL;
+    text(totalLabel, L.NX0, L.labelY + yOff, FS, 0.6 * heroA);
 
     // שורות הנתונים
     stats.forEach((s, k) => {

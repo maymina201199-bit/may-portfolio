@@ -14,10 +14,11 @@
     menu.querySelectorAll(".home-menu__list button, .home-menu__label").forEach(b => b.addEventListener("click", () => setMenuOpen(false)));
   }
 
-  // ----- בטלפון, בעמוד פרויקט רגיל (לא סושיאל): שם הפרויקט בשורה של "works", והתחום באפור לידו -----
+  // ----- בטלפון, בעמוד פרויקט: שם הפרויקט במקום השורה של "works" (בלי החץ), ולידו באפור
+  // התחום של הפרויקט, או הקטגוריה שלו כשאין תחום (למשל "social media") -----
   const title = document.querySelector(".project-meta--title");
-  if (menu && menu.classList.contains("project-menu") && title && !document.querySelector(".project-intro--stats")) {
-    const field = document.querySelector(".project-meta--field");
+  if (menu && menu.classList.contains("project-menu") && title) {
+    const field = document.querySelector(".project-meta--field") || menu.querySelector(".home-menu__item--current");
     const row = document.createElement("span");
     row.className = "home-menu__project";
     row.textContent = title.textContent.trim();
