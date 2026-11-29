@@ -436,7 +436,7 @@ body {
   position: absolute;
   margin: 0;
   width: var(--pw-item-size);
-  height: var(--pw-item-size);
+  height: var(--pw-item-height, var(--pw-item-size)); /* בטלפון הדימוי עומד (ראו למטה) */
   transform: translate(-50%, -50%);
   animation: pw-entry var(--pw-entry-duration) var(--pw-easing) both;
   animation-delay: calc(var(--pw-entry-delay) + var(--pw-index) * var(--pw-entry-stagger));
@@ -448,6 +448,21 @@ body {
 .pw__item:nth-child(2) { left: calc(50cqw - 8.02cqw);  top: calc(50cqh - 4.27cqw); }
 .pw__item:nth-child(3) { left: calc(50cqw + 16.01cqw); top: calc(50cqh + 9.76cqw); }
 .pw__item:nth-child(4) { left: calc(50cqw + 31.98cqw); top: calc(50cqh + 3.72cqw); }
+
+/* טלפון: 4 דימויים גדולים ועומדים, מפוזרים על כל המסך
+   (שמאל למעלה, ימין למעלה, ימין למטה, שמאל למטה), במקום הקבוצה הקטנה של המחשב */
+@media (max-width: 700px) {
+  .pw {
+    --pw-item-size: 28cqw;
+    --pw-item-height: 22cqh;
+    --pw-item-start: 3cqw;
+  }
+
+  .pw__item:nth-child(1) { left: 26cqw; top: 20cqh; }
+  .pw__item:nth-child(2) { left: 59cqw; top: 31cqh; }
+  .pw__item:nth-child(3) { left: 75cqw; top: 63cqh; }
+  .pw__item:nth-child(4) { left: 35cqw; top: 76cqh; }
+}
 
 .pw__image {
   display: block;
@@ -484,7 +499,7 @@ body {
   }
   100% {
     width: var(--pw-item-size);
-    height: var(--pw-item-size);
+    height: var(--pw-item-height, var(--pw-item-size));
     transform: translate(-50%, -50%);
   }
 }
