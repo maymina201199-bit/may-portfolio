@@ -1244,7 +1244,9 @@
           attrs: [["src", ""], ["poster", ""], ["data-autoplay", ""], ["muted", ""], ["loop", ""], ["playsinline", ""], ["preload", "none"], ["aria-label", alt], ["style", `--photo-ratio: ${round(ratio)}`]],
         };
       }
-      return { kind: "cover", tag: "img", attrs: [["src", ""], ["alt", alt], ["loading", "lazy"], ["style", `--photo-ratio: ${round(POST_RATIO)}`]], videoPath: "", localVideo, needsCover: true };
+      // סרטון בצורה אחרת (למשל לאורך): בפיד רואים קאבר, ולחיצה פותחת את הסרטון. הסרטון עצמו עולה בשמירה
+      if (file.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error(`הסרטון גדול מ-${MAX_VIDEO_MB}MB. שלחי לי אותו ואכווץ אותו.`);
+      return { kind: "cover", tag: "img", attrs: [["src", ""], ["alt", alt], ["loading", "lazy"], ["style", `--photo-ratio: ${round(POST_RATIO)}`]], videoPath: "", localVideo, coverVideoFile: file, needsCover: true };
     }
     // קרוסלה: בוחרים כמה תמונות וסרטונים (כמו באינסטגרם). הסדר = לפי שמות הקבצים (1, 2, 3...).
     // תמונה נחתכת לצורה של פוסט, סרטון עולה כמו שהוא. בפיד רואים את הראשון, ובלחיצה עוברים בין כולם
@@ -1360,7 +1362,7 @@
         modal.hidden = true; video.pause();
       } else if (b.dataset.act === "file") {
         const [file] = await pickFiles("video/*");
-        if (file) { items[selected].localVideo = url(file); openCover(selected); }
+        if (file) { items[selected].localVideo = url(file); items[selected].coverVideoFile = file; openCover(selected); }
       } else if (b.dataset.act === "use") {
         if (!video.videoWidth) return;
         video.pause();
@@ -1391,6 +1393,15 @@
           setAttr(item, "src", videoPath);
           setAttr(item, "poster", posterPath);
           item.videoFile = null; item.posterBlob = null;
+        }
+        if (item.coverVideoFile) {
+          // סרטון של פוסט עם קאבר: הסרטון עצמו (נפתח בלחיצה)
+          report(`מעלה סרטון (פוסט ${i + 1})… זה יכול לקחת קצת זמן`);
+          const ext = (item.coverVideoFile.name.split(".").pop() || "mp4").toLowerCase();
+          const videoPath = `${folder}/post-${id}.${ext}`;
+          await saveFile(videoPath, await blobToBase64(item.coverVideoFile), `${pageName}: video of post ${i + 1} (from the admin page)`);
+          item.videoPath = videoPath;
+          item.coverVideoFile = null;
         }
         if (item.carouselParts) {
           // התמונות והסרטונים של הקרוסלה. מה שרואים בפיד הוא הקאבר (הראשון)
