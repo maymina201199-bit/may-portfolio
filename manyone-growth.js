@@ -226,7 +226,11 @@
         ctx.beginPath(); ctx.moveTo(xs, GY1); ctx.lineTo(xs, GY1 - (GY1 - GY0) * a); ctx.stroke();
         ctx.setLineDash([]);
       }
-      text(`MONTH ${m + 1}`, X0 + (X1 - X0) * (m + 0.5) / MONTHS, L.monthsY, L.TS, 0.5 * a, "center");
+      // עד 4 חודשים: שם לכל חודש. יותר מזה (למשל 12): רק "12 MONTHS" בצד ימין למטה, כדי שלא יהיה צפוף
+      if (MONTHS <= 4) text(`MONTH ${m + 1}`, X0 + (X1 - X0) * (m + 0.5) / MONTHS, L.monthsY, L.TS, 0.5 * a, "center");
+    }
+    if (MONTHS > 4) {
+      text(`${MONTHS} MONTHS`, X1, L.monthsY, L.TS, 0.5 * easeOut(prog(t, 0.6, 0.7)), "right");
     }
 
     // העקומה

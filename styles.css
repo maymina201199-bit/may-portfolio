@@ -2650,13 +2650,15 @@ body {
   margin: 0;
 }
 
+/* קישורים בחלון ה-info: כמו בשאר האתר. רגיל: לבן בלי קו. כשהעכבר עליהם: אפור עם קו תחתון */
 .info-panel a {
   color: inherit;
   text-decoration: none;
+  transition: color 300ms ease;
 }
 
-.info-panel a:hover,
-.info-panel .info-underline {
+.info-panel a:hover {
+  color: var(--color-home-muted);
   text-decoration: underline;
 }
 
