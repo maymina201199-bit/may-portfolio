@@ -3365,3 +3365,16 @@ body {
     grid-column: auto;
   }
 }
+
+/* טלפון: פסקאות טקסט זורמות רגיל, בלי ירידות שורה מיוחדות (החלוקה לשורות של project.js
+   ושבירות השורה מהמחשב הן רק למחשב) */
+@media (max-width: 700px), (hover: none) and (max-height: 500px) {
+  .balanced-line {
+    display: inline;
+    white-space: normal;
+  }
+
+  .project-intro__description br {
+    display: none;
+  }
+}

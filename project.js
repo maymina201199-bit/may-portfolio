@@ -532,7 +532,7 @@ function enablePinch(viewer, getTarget) {
         const line = html(words.slice(start, end).join(" "));
         start = end;
         return `<span class="balanced-line">${line}</span>`;
-      }).join("");
+      }).join(" "); // רווח בין השורות: בטלפון הן מתחברות לטקסט אחד רציף
     }
     if (block.credit) block.appendChild(block.credit);
   }
@@ -846,13 +846,6 @@ const MOBILE_LAYOUT = {
   "modern-warfare": { blocks: [1, swipe(range(2, 24))] },
   "eat-and-drink":  { blocks: [1, 2, 3, swipe(range(4, 11)), 12, 13, 14, 15] },
   "hevel":          { hideIntro: true, blocks: [1, swipe(2, 3, 4), 8, swipe(5, 6, 7, 9), 10, 11, 12] },
-  // כמו העמוד הישן ב-myportfolio (רק על רקע שחור)
-  "sela": { hideIntro: true, blocks: [
-    { template: "sela-text" }, { template: "sela-video" },
-    { tile: 3, width: "87%", align: "center", natural: true }, 1, 2,
-    { template: "sela-process" },
-    { tile: 4, width: "71%", natural: true }, { tile: 5, width: "76%" },
-  ] },
   // 1 = הים, 3 = הבחורה עם הבקבוק (זה ליד זה, באותו גובה), 2 = האופניים (ברוחב מלא)
   // (7 = האיור עם הצבעים: לא מופיע בטלפון)
   "sabra":          { blocks: [pairs({ ratio: 9 / 16 }, 1, 3), { tile: 2, natural: true }, swipe(4, 5, 6), pairs(range(8, 14))] },
