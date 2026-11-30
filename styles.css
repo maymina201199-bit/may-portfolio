@@ -2604,7 +2604,7 @@ body {
 .info-open {
   position: absolute;
   top: var(--space-home-top);
-  left: calc(100% * 1201 / 1440); /* במקום שבו היה הטלפון */
+  left: calc(100% * 960 / 1440); /* בעמוד הבית: במקום שבו היה מספר הטלפון */
   padding: 0;
   border: 0;
   background: none;
