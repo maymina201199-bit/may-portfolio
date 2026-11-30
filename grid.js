@@ -28,7 +28,7 @@
     grid.classList.add("is-packed");
     grid.style.gridAutoRows = unit + "px";
     grid.style.rowGap = "0px";
-    layout(grid, [...tiles].map(tile => ({ span: tile.dataset.span, shape: tile.dataset.shape, ratio: tile.dataset.ratio, newRow: tile.dataset.break === "1", height: textHeight(tile, grid) })))
+    layout(grid, [...tiles].map(tile => ({ span: tile.dataset.span, shape: tile.dataset.shape, ratio: tile.dataset.ratio, newRow: tile.dataset.break === "1", height: textHeight(tile, grid), valign: tile.dataset.valign })))
       .forEach(function (spot, i) {
         const tile = tiles[i];
         tile.style.gridColumn = `${spot.column + 1} / span ${spot.span}`;
@@ -64,6 +64,14 @@
                         : spec.shape === "orig" ? 1 / (parseFloat(spec.ratio) || 1.25)
                         : 4 / 5;
       return Math.max(1, Math.round((widthOf(spans[i]) * heightRatio + gap) / unit));
+    });
+
+    // טקסט שמיושר לתחתית (data-valign="bottom") ליד הדימוי שלפניו: באותו גובה כמו הדימוי,
+    // והטקסט יושב על הקו התחתון שלו (רק כשיש להם מקום זה ליד זה באותה שורה)
+    specs.forEach(function (spec, i) {
+      if (spec.shape === "text" && spec.valign === "bottom" && i > 0 && spans[i] + spans[i - 1] <= cols) {
+        natural[i] = Math.max(natural[i], natural[i - 1]);
+      }
     });
 
     function place(rowHeights, definers) {

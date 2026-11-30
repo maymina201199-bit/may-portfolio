@@ -677,6 +677,7 @@
           kind: "text", shape: "text", tag: "p", attrs: [],
           text: paragraph.textContent.replace(/^\s+|\s+$/g, "").replace(/[ \t]*\n[ \t]*/g, "\n").replace(/[ \t]+/g, " "),
           size: figure.dataset.size === "large" ? "large" : "small",
+          valign: figure.dataset.valign === "bottom" ? "bottom" : "",
           span: Math.min(6, Math.max(1, parseInt(figure.dataset.span, 10) || 2)),
           newRow: figure.dataset.break === "1",
           ratio: 0, dx: 0, dy: 0, zoom: 1, blob: null,
@@ -799,6 +800,7 @@
     // לחיצה בוחרת אותו, ואז כותבים בתוכו. Enter = שורה חדשה בתוך הטקסט
     function textTile(item, index, figure) {
       figure.dataset.size = item.size;
+      if (item.valign) figure.dataset.valign = item.valign;
       const paragraph = document.createElement("p");
       paragraph.className = "project-text project-text--" + item.size;
       paragraph.dataset.placeholder = "כתבי כאן…";
@@ -991,6 +993,9 @@
         group("גודל:",
           button("קטן", "כמו \"may mina .\" ושם הפרויקט", () => change(it => { it.size = "small"; }), item.size === "small" ? "is-on" : ""),
           button("גדול", "כמו הטקסט ליד התמונה הגדולה", () => change(it => { it.size = "large"; }), item.size === "large" ? "is-on" : ""));
+        group("יישור:",
+          button("למעלה", "הטקסט מתחיל בראש השורה", () => change(it => { it.valign = ""; }), !item.valign ? "is-on" : ""),
+          button("לתחתית התמונה", "הטקסט יושב על הקו התחתון של התמונה שלפניו", () => change(it => { it.valign = "bottom"; }), item.valign === "bottom" ? "is-on" : ""));
         group("",
           button("↑ שורה למעלה", "הטקסט עולה לשורה שמעליו, למקום הפנוי הכי קרוב", () => moveUpRow(selected)),
           button("↵ שורה חדשה", "הטקסט (ומה שאחריו) יורד לשורה מתחת לכל מה שלפניו", () => change(it => { it.newRow = !it.newRow; }), item.newRow ? "is-on" : ""),
@@ -1122,7 +1127,7 @@
       const lines = items.filter(item => item.kind !== "text" || item.text.trim()).map(function (item) {
         if (item.kind === "text") {
           const textHtml = item.text.trim().split("\n").map(escapeText).join("<br>");
-          return `      <figure class="tile" data-span="${item.span}" data-shape="text" data-size="${item.size}"${item.newRow ? ' data-break="1"' : ""} style="--span: ${item.span}"><p class="project-text project-text--${item.size}">${textHtml}</p></figure>`;
+          return `      <figure class="tile" data-span="${item.span}" data-shape="text" data-size="${item.size}"${item.valign ? ` data-valign="${item.valign}"` : ""}${item.newRow ? ' data-break="1"' : ""} style="--span: ${item.span}"><p class="project-text project-text--${item.size}">${textHtml}</p></figure>`;
         }
         const style = mediaStyle(item);
         const media = `<${item.tag} class="project-images__image"${attrsHtml(item.attrs)}${style ? ` style="${style}"` : ""}>${item.tag === "video" ? "</video>" : ""}`;

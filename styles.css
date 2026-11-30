@@ -3380,3 +3380,10 @@ body {
     display: none;
   }
 }
+
+/* טקסט בגריד שמיושר לקו התחתון של הדימוי שלידו (data-valign="bottom", grid.js) */
+.project-grid > .tile[data-shape="text"][data-valign="bottom"] {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
