@@ -21,7 +21,8 @@
   let resting = false;     // אחרי העתקה: סמן רגיל עד שהעכבר יוצא מהמקום
 
   // המייל והטלפון (בעמוד הבית ובעמודי הפרויקטים)
-  const contactOf = target => target && target.closest && target.closest(".project-contact");
+  // (גם המייל והטלפון שבחלון ה-info: כל קישור mailto: או tel:)
+  const contactOf = target => target && target.closest && target.closest('.project-contact, a[href^="mailto:"], a[href^="tel:"]');
   // האם יש טקסט מסומן
   function hasSelection() {
     const selection = window.getSelection();
@@ -109,7 +110,7 @@ function setupTouch() {
   let timers = [];
 
   document.addEventListener("click", function (event) {
-    const link = event.target.closest && event.target.closest('.project-contact, a[href^="mailto:"]');
+    const link = event.target.closest && event.target.closest('.project-contact, a[href^="mailto:"], a[href^="tel:"]');
     if (!link) return;
     event.preventDefault();
     const href = link.getAttribute("href") || "";
