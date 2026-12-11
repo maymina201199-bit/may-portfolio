@@ -1523,6 +1523,33 @@ body {
   border: var(--line-width) solid var(--color-ink);
 }
 
+/* 2.11 · מזהות למערכת: הדימוי ארוך מאוד, אז מראים רק את החלק העליון שלו
+   (באותן מידות כמו VISION 01), ולחיצה פותחת אותו במלואו */
+.entry--row-3 {
+  gap: var(--space-title-gap-row-2);
+}
+
+.entry__image--system {
+  aspect-ratio: 623 / 862;
+  object-position: center top;
+}
+
+.entry--open .entry__image--system {
+  width: calc(100% * 1164 / 1368);
+  aspect-ratio: auto;
+}
+
+/* הטקסט הקצר של רשומה: בעברית, בלי אותיות גדולות, ברוחב העמודה */
+.entry__text {
+  margin: 0;
+  padding: 0 var(--space-title-indent);
+  text-transform: none;
+}
+
+.entry--open .entry__text {
+  max-width: calc(100% * 623 / 1368);
+}
+
 /* תא ריק ברשת, כמו בפיגמה (מימין ל-COMING SOON) */
 .entry--empty {
   visibility: hidden;
